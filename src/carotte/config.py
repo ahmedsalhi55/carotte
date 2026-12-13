@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     claude_model_fast: str = "haiku"
     claude_model_strong: str = "sonnet"
     max_claude_calls_per_run: int = 20
+    # Work dir for `claude -p`. Must be outside the project so CLAUDE.md is not loaded.
+    claude_workdir: Path = Path.home() / ".cache" / "carotte" / "claude-work"
     ollama_host: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:4b-instruct-2507-q4_K_M"
     http_min_interval_s: float = 2.0

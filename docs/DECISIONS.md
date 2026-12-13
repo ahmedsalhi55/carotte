@@ -54,3 +54,22 @@ Format: decision · alternatives · why.
 - **Decision:** the extractor runs `$CLAUDE_BIN -p …` (default `claude`).
 - **Alternatives:** call the copy bundled with the desktop app.
 - **Why:** the bundled copy sits under a version-pinned path that changes on update, and it runs on the desktop app's session. The pipeline has to run from a terminal on the operator's own CLI login.
+
+## ADR-012 The model transcribes; code converts
+- **Decision:** the extraction schema (`schemas/extraction.py`) holds raw strings only: values as printed, the unit as printed, and `evidence_text` = the printed row. Feet to metres, oz/t to g/t, decimal commas, bearings and dip signs are converted in `carotte.normalize`.
+- **Alternatives:** ask the model for metres and g/t directly.
+- **Why:** a model doing arithmetic can be silently wrong and cannot be unit-tested. Deterministic code can be, and the raw string stays next to the converted value for review. Evidence is per row, not per cell: one printed row covers all its values and keeps the output (and tokens) about half the size.
+
+## ADR-013 How `claude -p` is called
+- **Decision:** `--output-format json --json-schema <inline> --model <alias> --system-prompt <ours> --tools Read --allowedTools Read --max-turns 4 --no-session-persistence --strict-mcp-config`, run from a work folder outside the project (`CLAUDE_WORKDIR`, default `~/.cache/carotte/claude-work`). The page PNG is copied there and read as `./page_NNNN.png`. `ANTHROPIC_API_KEY` is stripped from the child environment.
+- **Alternatives:** `--bare` (skips CLAUDE.md, hooks and MCP); running inside the project.
+- **Why:** `--bare` requires an API key, i.e. paid billing, so it is forbidden in code. Running inside the project would send the 22 KB `CLAUDE.md` with every call. A replaced system prompt and a single tool keep the fixed cost per call low. Still to confirm on the first live call: that structured output works with a replaced system prompt, and the real token counts.
+
+## ADR-014 Model choice per page from text-layer quality
+- **Decision:** pages whose text layer is at least 80% clean tokens go to `CLAUDE_MODEL_FAST`, the rest to `CLAUDE_MODEL_STRONG`.
+- **Alternatives:** one model for everything; let triage decide.
+- **Why:** clean text means typed or printed pages, where a small model should do. Garbled text means handwriting or dense tables. The threshold is a starting point, to be calibrated on the gold set, and the fast model's accuracy will be reported separately.
+
+## ADR-015 Page images only for pages worth extracting
+- **Decision:** the `ocr` stage renders 200 dpi PNGs only for pages that triage labels as logs or tables. The viewer renders any page from the PDF itself.
+- **Why:** about 0.4 MB per PNG. There is no reason to store images of prose and map pages.

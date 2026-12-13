@@ -1,6 +1,6 @@
 """Command-line entry point: `carotte <stage> [--limit N] [--doc GMxxxxx]`.
 
-Stages are added as they are built. Phase 0 ships `refdata` and `acquire`.
+Stages are added as they are built: refdata, acquire, triage, ocr so far.
 """
 
 from __future__ import annotations
@@ -8,6 +8,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+import duckdb
 import typer
 
 from carotte.config import get_settings
@@ -61,6 +62,101 @@ def acquire(
         results = [acquire_one(c, con, d, s.data_dir) for d in ids]
     for r in results:
         typer.echo(f"{r.doc_id:<12} {r.status:<8} {r.error}")
+
+
+def _ok_documents(
+    con: duckdb.DuckDBPyConnection, doc: list[str], limit: int | None
+) -> list[tuple[str, Path]]:
+    from carotte.sources.examine import normalize_doc_id
+
+    rows = con.execute(
+        "select doc_id, local_path from documents where status = 'ok' order by doc_id"
+    ).fetchall()
+    wanted = {normalize_doc_id(d) for d in doc}
+    out = [(str(d), Path(p)) for d, p in rows if not wanted or d in wanted]
+    return out[:limit] if limit is not None else out
+
+
+@app.command()
+def triage(
+    doc: list[str] = typer.Option([], "--doc"),
+    limit: int | None = typer.Option(None, "--limit"),
+) -> None:
+    """Classify every page of acquired documents (heuristics only, no model calls)."""
+    from carotte.stages.ocr import triage_document
+
+    s = get_settings()
+    with connect(s.data_dir) as con:
+        for doc_id, path in _ok_documents(con, doc, limit):
+            n = triage_document(con, doc_id, path)
+            typer.echo(f"{doc_id:<12} {n} pages triaged")
+
+
+@app.command()
+def ocr(
+    doc: list[str] = typer.Option([], "--doc"),
+    limit: int | None = typer.Option(None, "--limit"),
+) -> None:
+    """Render page images and store word boxes for pages triage marked as tables/logs."""
+    from carotte.stages.ocr import ocr_document
+
+    s = get_settings()
+    with connect(s.data_dir) as con:
+        for doc_id, path in _ok_documents(con, doc, limit):
+            n = ocr_document(con, doc_id, path, s.data_dir)
+            typer.echo(f"{doc_id:<12} {n} pages rendered")
+
+
+@app.command()
+def extract(
+    doc: list[str] = typer.Option([], "--doc"),
+    limit: int | None = typer.Option(None, "--limit", help="Max pages to consider."),
+    max_calls: int | None = typer.Option(None, "--max-calls", help="Overrides .env cap."),
+) -> None:
+    """Send rendered table/log pages to the model backend (one page per call)."""
+    import shutil
+    from datetime import UTC, datetime
+
+    from carotte.extract.claude_cli import ClaudeCliBackend
+    from carotte.sources.examine import normalize_doc_id
+    from carotte.stages.extract import run_extract
+
+    s = get_settings()
+    if s.extractor_backend != "claude_cli":
+        raise typer.BadParameter(f"backend {s.extractor_backend!r} is not built yet (Phase 2)")
+    if shutil.which(s.claude_bin) is None:
+        raise typer.BadParameter(
+            f"Claude Code CLI not found ({s.claude_bin!r}). Install it, run `claude` once to log "
+            "in with your Pro account, or set CLAUDE_BIN in .env."
+        )
+    workdir = s.claude_workdir.expanduser().resolve()
+    if workdir.is_relative_to(Path.cwd().resolve()):
+        raise typer.BadParameter("CLAUDE_WORKDIR must be outside the project (CLAUDE.md leak)")
+    backend = ClaudeCliBackend(s.claude_bin, workdir, s.data_dir / "usage_ledger.csv")
+    cap = s.max_claude_calls_per_run if max_calls is None else max_calls
+    with connect(s.data_dir) as con:
+        summary = run_extract(
+            con, backend, s.data_dir / "extract" / "cache", cap,
+            s.claude_model_fast, s.claude_model_strong,
+            [normalize_doc_id(d) for d in doc] or None, limit,
+        )  # fmt: skip
+    typer.echo(
+        f"calls={summary.calls} ok={summary.ok} cached={summary.cached} "
+        f"invalid={summary.invalid} errors={summary.errors} already_done={summary.skipped_done} "
+        f"stopped={summary.stopped}"
+    )
+    if summary.resume_at:
+        doc_id, page = summary.resume_at
+        line = (
+            f"- {datetime.now(UTC):%Y-%m-%d %H:%M} UTC: extract stopped ({summary.stopped}) "
+            f"at {doc_id} p{page}. Resume: `uv run carotte extract` (done pages are skipped)."
+        )
+        progress = Path("PROGRESS.md")
+        text = progress.read_text(encoding="utf-8") if progress.exists() else ""
+        if "## Resume log" not in text:
+            text += "\n## Resume log\n\n"
+        progress.write_text(text.rstrip("\n") + "\n" + line + "\n", encoding="utf-8")
+        typer.echo(line)
 
 
 if __name__ == "__main__":

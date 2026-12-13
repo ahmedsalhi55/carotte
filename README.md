@@ -9,7 +9,7 @@ exports them as CSV or GeoPackage.
 
 ## Status
 
-Phase 0 (recon) is done: see [docs/RECON.md](docs/RECON.md). Extraction is not built yet,
+Phase 0 (recon) is done: see [docs/RECON.md](docs/RECON.md). Phase 1 is in progress: the pipeline up to `extract` is built and tested offline, but has not run on a real page yet,
 so there are no accuracy numbers yet.
 
 ## Run
