@@ -119,9 +119,7 @@ def run_extract(
         key = cache_key(png_sha, model)
         cached = cache_dir / f"{key}.json"
         if cached.exists():
-            _store(
-                con, doc_id, page, backend.name, model, key, "ok", cached.read_text(), None, True
-            )
+            _store(con, doc_id, page, backend.name, model, key, "ok", cached.read_text(), None, True)
             s.cached += 1
             continue
         if s.calls >= max_calls:

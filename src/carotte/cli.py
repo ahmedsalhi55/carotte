@@ -35,6 +35,11 @@ def refdata() -> None:
     with PoliteClient(s.user_agent, s.data_dir / "cache" / "http", s.http_min_interval_s) as c:
         for ds in DATASETS.values():
             fetch_dataset(c, ds, s.data_dir)
+    from carotte.sources.sigeom import load_sigeom_holes
+
+    with connect(s.data_dir) as con:
+        n = load_sigeom_holes(con, s.data_dir)
+    typer.echo(f"SIGÉOM holes in the AOI: {n}")
 
 
 @app.command()
@@ -176,6 +181,43 @@ def normalize(doc: list[str] = typer.Option([], "--doc")) -> None:
         ]
         for doc_id in ids:
             c = normalize_document(con, doc_id)
+            typer.echo(f"{doc_id:<12} " + " ".join(f"{k}={v}" for k, v in c.items()))
+
+
+def _docs_with_rows(con: duckdb.DuckDBPyConnection, doc: list[str]) -> list[str]:
+    from carotte.sources.examine import normalize_doc_id
+
+    if doc:
+        return [normalize_doc_id(d) for d in doc]
+    return [str(r[0]) for r in con.execute("select distinct doc_id from holes order by 1").fetchall()]
+
+
+@app.command()
+def validate(doc: list[str] = typer.Option([], "--doc")) -> None:
+    """Flag suspicious rows; never deletes anything."""
+    from carotte.stages.validate import validate_document
+
+    s = get_settings()
+    with connect(s.data_dir) as con:
+        for doc_id in _docs_with_rows(con, doc):
+            c = validate_document(con, doc_id)
+            typer.echo(f"{doc_id:<12} " + (" ".join(f"{k}={v}" for k, v in c.items()) or "no flags"))
+
+
+@app.command()
+def match(doc: list[str] = typer.Option([], "--doc")) -> None:
+    """Link extracted holes to SIGÉOM and compare length, azimuth and dip."""
+    from carotte.stages.match import match_document
+    from carotte.stages.validate import validate_document
+
+    s = get_settings()
+    with connect(s.data_dir) as con:
+        if not con.execute("select count(*) from sigeom_holes").fetchone()[0]:  # type: ignore[index]
+            raise typer.BadParameter("sigeom_holes is empty: run `carotte refdata` first")
+        for doc_id in _docs_with_rows(con, doc):
+            c = match_document(con, doc_id)
+            if c["proposed_units"]:
+                validate_document(con, doc_id)  # rows changed: re-run the rules
             typer.echo(f"{doc_id:<12} " + " ".join(f"{k}={v}" for k, v in c.items()))
 
 

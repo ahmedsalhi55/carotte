@@ -122,9 +122,7 @@ def gold_unit_factor(raw_unit: str | None) -> float | None:
     return None
 
 
-def normalize_gold(
-    raw_value: str | None, raw_unit: str | None, lang: Lang = "unknown"
-) -> GoldValue:
+def normalize_gold(raw_value: str | None, raw_unit: str | None, lang: Lang = "unknown") -> GoldValue:
     if raw_value is None or not raw_value.strip():
         return GoldValue(None, False, None, ["missing"])
     v = raw_value.strip()
@@ -134,9 +132,7 @@ def normalize_gold(
     if v.startswith("<"):
         limit = parse_number(v[1:], lang)
         if limit.value is None or factor is None:
-            return GoldValue(
-                None, True, None, ["below detection; limit not convertible", *limit.reasons]
-            )
+            return GoldValue(None, True, None, ["below detection; limit not convertible", *limit.reasons])
         return GoldValue(None, True, limit.value * factor)
     num = parse_number(v, lang)
     if num.value is None:
@@ -178,9 +174,7 @@ def parse_azimuth(raw: str | None, lang: Lang = "unknown") -> Parsed:
         if deg > 90:
             return Parsed(None, [f"quadrant bearing over 90°: {raw!r}"])
         a, b = m.group("a"), m.group("b").replace("O", "W")
-        az = {("N", "E"): deg, ("S", "E"): 180 - deg, ("S", "W"): 180 + deg, ("N", "W"): 360 - deg}[
-            (a, b)
-        ]
+        az = {("N", "E"): deg, ("S", "E"): 180 - deg, ("S", "W"): 180 + deg, ("N", "W"): 360 - deg}[(a, b)]
         return Parsed(az % 360)
     num = parse_number(raw, lang)
     if num.value is None:

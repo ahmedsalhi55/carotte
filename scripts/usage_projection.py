@@ -43,8 +43,7 @@ print(
 )
 for m, rs in sorted(by_model.items()):
     tot_in = st.mean(
-        num(r["input_tokens"]) + num(r["cache_read_tokens"]) + num(r["cache_creation_tokens"])
-        for r in rs
+        num(r["input_tokens"]) + num(r["cache_read_tokens"]) + num(r["cache_creation_tokens"]) for r in rs
     )
     d = {
         "in": tot_in,
@@ -64,17 +63,13 @@ if fast not in per_model or strong not in per_model:
     sys.exit("\nNeed measured calls for both the fast and the strong model to project.")
 
 con = duckdb.connect(str(s.data_dir / "carotte.duckdb"), read_only=True)
-docs = con.execute(
-    "select doc_id, local_path from documents where status='ok' order by doc_id"
-).fetchall()
+docs = con.execute("select doc_id, local_path from documents where status='ok' order by doc_id").fetchall()
 print(
     f"\n{'report':<11} {'extract_pg':>10} {'fast':>5} {'strong':>6} {'out_tok':>8} {'hours':>6} {'$equiv':>7}"
 )
 per_report = []
 for doc_id, path in docs:
-    labels = dict(
-        con.execute("select page, label from page_triage where doc_id=?", [doc_id]).fetchall()
-    )
+    labels = dict(con.execute("select page, label from page_triage where doc_id=?", [doc_id]).fetchall())
     n_fast = n_strong = 0
     with open_pdf(path) as pdf:
         for i, page in enumerate(pdf, start=1):

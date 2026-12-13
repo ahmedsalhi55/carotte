@@ -94,9 +94,7 @@ def backend(tmp_path: Path, runner: FakeRunner) -> ClaudeCliBackend:
 
 def test_argv_is_safe_and_complete(tmp_path: Path, png: Path) -> None:
     runner = FakeRunner([CompletedRun(0, ok_output(), "")])
-    resp = backend(tmp_path, runner).extract_page(
-        PageRequest("GM 08416-B", 13, png, "txt", "haiku")
-    )
+    resp = backend(tmp_path, runner).extract_page(PageRequest("GM 08416-B", 13, png, "txt", "haiku"))
     argv, cwd, _ = runner.calls[0]
     assert "--bare" not in argv
     assert argv[argv.index("--tools") + 1] == "Read"
@@ -172,8 +170,7 @@ def _db(tmp_path: Path, png: Path, n_pages: int) -> duckdb.DuckDBPyConnection:
     con.execute(SCHEMA)
     for p in range(1, n_pages + 1):
         con.execute(
-            "insert into pages values "
-            "(?, ?, 612, 792, 200, ?, ?, 'text', 'pdf_text_layer', 10, 0.9)",
+            "insert into pages values (?, ?, 612, 792, 200, ?, ?, 'text', 'pdf_text_layer', 10, 0.9)",
             ["GM 08416-B", p, str(png), f"sha{p}"],
         )
     return con
@@ -199,15 +196,11 @@ class FakeBackend:
 def test_budget_cap_and_resume(tmp_path: Path, png: Path) -> None:
     con = _db(tmp_path, png, 5)
     b = FakeBackend()
-    s = run_extract(
-        con, b, tmp_path / "cache", max_calls=2, fast_model="haiku", strong_model="sonnet"
-    )
+    s = run_extract(con, b, tmp_path / "cache", max_calls=2, fast_model="haiku", strong_model="sonnet")
     assert b.calls == 2 and s.ok == 2
     assert s.stopped == "budget" and s.resume_at == ("GM 08416-B", 3)
     # second run continues where the first stopped; done pages are not re-sent
-    s2 = run_extract(
-        con, b, tmp_path / "cache", max_calls=10, fast_model="haiku", strong_model="sonnet"
-    )
+    s2 = run_extract(con, b, tmp_path / "cache", max_calls=10, fast_model="haiku", strong_model="sonnet")
     assert s2.skipped_done == 2 and s2.ok == 3 and s2.stopped == "completed"
 
 

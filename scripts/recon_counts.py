@@ -29,9 +29,7 @@ con.execute(
     f"create table mi as select * exclude(geom) from ST_Read('{SONDAGES}', layer='F5E06_SEQUENCE_MINERALISATION')"
 )
 
-print(
-    "SIGÉOM holes in AOI, distinct reports:", q("select count(*), count(distinct NUMR_RAPR) from h")
-)
+print("SIGÉOM holes in AOI, distinct reports:", q("select count(*), count(distinct NUMR_RAPR) from h"))
 print("UTM zones (FUS):", q("select FUS, count(*) from h group by 1"))
 print(
     "era: holes, reports:",
@@ -47,9 +45,7 @@ print(
 print("location precision code:", q("select CODE_PREC_LOCL, count(*) from h group by 1 order by 1"))
 print(
     "holes per report p25/p50/p75/p90:",
-    q(
-        "select quantile_cont(n,[0.25,0.5,0.75,0.9]) from (select count(*) n from h group by NUMR_RAPR)"
-    ),
+    q("select quantile_cont(n,[0.25,0.5,0.75,0.9]) from (select count(*) n from h group by NUMR_RAPR)"),
 )
 print(
     "lithology rows / holes covered:",
@@ -68,24 +64,18 @@ print(
 print("EXAMINE docs touching AOI:", q("select count(*) from d"))
 print(
     "  by type:",
-    q(
-        "select regexp_extract(NUMR_RAPR,'^[A-Z]+'), count(*) from d group by 1 order by 2 desc limit 5"
-    ),
+    q("select regexp_extract(NUMR_RAPR,'^[A-Z]+'), count(*) from d group by 1 order by 2 desc limit 5"),
 )
 print(
     "  GM docs declaring drill holes, sum of holes:",
-    q(
-        "select count(*), sum(NOMB_TROU_SOND) from d where NUMR_RAPR like 'GM%' and NOMB_TROU_SOND > 0"
-    ),
+    q("select count(*), sum(NOMB_TROU_SOND) from d where NUMR_RAPR like 'GM%' and NOMB_TROU_SOND > 0"),
 )
 print(
     "  language flags (FR, EN, bilingual) of those:",
     q("""select CODE_INDC_LANG_FRAN, CODE_INDC_LANG_ANGL, CODE_INDC_LANG_BILN, count(*)
     from d where NUMR_RAPR like 'GM%' and NOMB_TROU_SOND > 0 group by all order by 4 desc"""),
 )
-print(
-    "  URL_NUMR_RAPR filled:", q("select count(*) filter (coalesce(URL_NUMR_RAPR,'') <> '') from d")
-)
+print("  URL_NUMR_RAPR filled:", q("select count(*) filter (coalesce(URL_NUMR_RAPR,'') <> '') from d"))
 print(
     "language by era (reports with SIGÉOM holes):",
     q("""select case when min(h.AN_FORG)<1960 then 'pre1960' when min(h.AN_FORG)<1990 then '1960-89' else '1990+' end era,

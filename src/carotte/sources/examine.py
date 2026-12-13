@@ -62,9 +62,7 @@ def parse_index(html: str, base: str) -> list[RemoteFile]:
         unit = size[-1] if size[-1] in "KMG" else ""
         number = float(size.rstrip("KMG"))
         files.append(
-            RemoteFile(
-                m.group("name"), base + m.group("name"), m.group("date"), int(number * _UNIT[unit])
-            )
+            RemoteFile(m.group("name"), base + m.group("name"), m.group("date"), int(number * _UNIT[unit]))
         )
     return files
 

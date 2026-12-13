@@ -13,6 +13,8 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+import duckdb
+
 from carotte.http import DownloadResult, PoliteClient
 from carotte.log import get_logger
 
@@ -71,3 +73,34 @@ def fetch_dataset(client: PoliteClient, ds: Dataset, data_dir: Path) -> Path:
     (out / "_manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
     log.info("refdata.ready", dataset=ds.key, bytes=res.bytes, cached=res.from_cache)
     return out
+
+
+def load_sigeom_holes(con: duckdb.DuckDBPyConnection, data_dir: Path) -> int:
+    """Load SIGÉOM drill holes inside the AOI into `sigeom_holes`, sentinels as null
+    (ADR-008): dip -99, azimuth 999, year >= 9990."""
+    from carotte.aoi import ENVELOPE_SQL
+    from carotte.stages.normalize import hole_key
+
+    gpkg = data_dir / "refdata" / "sondages" / "sigeom.gpkg"
+    con.execute("install spatial; load spatial;")
+    con.execute("delete from sigeom_holes")
+    con.execute(
+        f"""insert into sigeom_holes
+        select NUMR_FORG_DIAMN, NUMR_ORGN_FORG, null, NUMR_RAPR,
+               case when AN_FORG >= 9990 then null else AN_FORG end,
+               ST_X(geom), ST_Y(geom), ESTN, NORD, FUS, ALTT,
+               case when AZMT_DEPR between 1 and 360 then AZMT_DEPR % 360 end,
+               case when PLON_DEPR = -99 or PLON_DEPR = 99 then null
+                    else -abs(PLON_DEPR) end,
+               LONG_TOTAL, CODE_PREC_LOCL, NOM_CANT_SEIGN, COMN_FORG_DIAMN
+        from ST_Read('{gpkg}', layer='F5E02_FORAGE_DIAMANT')
+        where ST_Intersects(geom, {ENVELOPE_SQL})"""
+    )
+    rows = con.execute("select sigeom_id, hole_id from sigeom_holes").fetchall()
+    con.executemany(
+        "update sigeom_holes set hole_key = ? where sigeom_id = ?",
+        [(hole_key(h), sid) for sid, h in rows],
+    )
+    n = len(rows)
+    log.info("sigeom.loaded", holes=n)
+    return n

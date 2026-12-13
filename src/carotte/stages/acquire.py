@@ -43,9 +43,7 @@ def _already_done(con: duckdb.DuckDBPyConnection, doc_id: str) -> bool:
 def _record(con: duckdb.DuckDBPyConnection, **values: object) -> None:
     cols = ", ".join(values)
     marks = ", ".join("?" for _ in values)
-    con.execute(
-        f"insert or replace into documents ({cols}) values ({marks})", list(values.values())
-    )
+    con.execute(f"insert or replace into documents ({cols}) values ({marks})", list(values.values()))
 
 
 def acquire_one(

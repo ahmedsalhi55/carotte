@@ -136,11 +136,7 @@ class PoliteClient:
                 continue
             if resp.status_code in RETRY_STATUS and attempt < self.max_retries:
                 retry_after = resp.headers.get("retry-after", "")
-                delay = (
-                    float(retry_after)
-                    if retry_after.isdigit()
-                    else self.backoff_base * (2**attempt)
-                )
+                delay = float(retry_after) if retry_after.isdigit() else self.backoff_base * (2**attempt)
                 log.warning("http.retry", url=url, status=resp.status_code, delay_s=delay)
                 resp.close()
                 self._sleep(delay)

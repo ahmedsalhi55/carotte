@@ -196,6 +196,7 @@ create table if not exists flags (
 -- Links between extracted holes and SIGÉOM records, with the automatic checks.
 create table if not exists hole_matches (
     hole_uid        varchar primary key,
+    canonical_uid   varchar,                 -- first extracted hole linked to the same record
     sigeom_id       double,                  -- NUMR_FORG_DIAMN
     sigeom_hole_id  varchar,
     method          varchar,                 -- exact_key | suffix_key | none
@@ -209,6 +210,40 @@ create table if not exists hole_matches (
     azimuth_check   varchar,
     dip_check       varchar,
     matched_at      timestamptz
+);
+
+-- Hole-level depth unit when none is printed: proposed by the match stage from the
+-- SIGÉOM length (source 'sigeom_length') or set by a reviewer (source 'reviewer').
+create table if not exists unit_overrides (
+    doc_id          varchar not null,
+    hole_key        varchar not null,
+    unit            varchar not null,        -- ft | m
+    source          varchar not null,        -- sigeom_length | reviewer
+    set_by          varchar,
+    set_at          timestamptz,
+    note            varchar,
+    primary key (doc_id, hole_key, source)
+);
+
+-- SIGÉOM drill holes inside the AOI (loaded by `carotte refdata`), sentinels as null.
+create table if not exists sigeom_holes (
+    sigeom_id       double primary key,      -- NUMR_FORG_DIAMN
+    hole_id         varchar,                 -- NUMR_ORGN_FORG
+    hole_key        varchar,
+    report          varchar,                 -- NUMR_RAPR, e.g. 'GM 08416-B'
+    year            integer,
+    lon             double,
+    lat             double,
+    utm_e           double,
+    utm_n           double,
+    utm_zone        integer,
+    elevation       double,
+    azimuth         double,
+    dip             double,
+    length_m        double,
+    location_precision varchar,              -- 0 undetermined, 1 low, 2 medium, 3 high
+    township        varchar,
+    comment         varchar
 );
 
 -- Human review. Never touched by pipeline re-runs.
@@ -260,9 +295,39 @@ create table if not exists run_events (
 """
 
 
+# Ordered, append-only list of changes to tables that already exist in older databases.
+# `SCHEMA` creates missing tables; migrations alter existing ones. Never edit a migration
+# that has shipped: add a new one.
+MIGRATIONS: list[tuple[int, str]] = [
+    (1, "alter table hole_matches add column if not exists canonical_uid varchar"),
+    (2, "alter table flags add column if not exists doc_id varchar"),
+]
+
+
+def migrate(con: duckdb.DuckDBPyConnection) -> list[int]:
+    con.execute(
+        "create table if not exists schema_migrations "
+        "(version integer primary key, applied_at timestamptz default current_timestamp)"
+    )
+    done = {int(r[0]) for r in con.execute("select version from schema_migrations").fetchall()}
+    applied = []
+    for version, sql in MIGRATIONS:
+        if version in done:
+            continue
+        con.execute(sql)
+        con.execute("insert into schema_migrations (version) values (?)", [version])
+        applied.append(version)
+    return applied
+
+
+def init_schema(con: duckdb.DuckDBPyConnection) -> None:
+    con.execute(SCHEMA)
+    migrate(con)
+
+
 def connect(data_dir: Path, read_only: bool = False) -> duckdb.DuckDBPyConnection:
     data_dir.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(data_dir / "carotte.duckdb"), read_only=read_only)
     if not read_only:
-        con.execute(SCHEMA)
+        init_schema(con)
     return con

@@ -35,9 +35,7 @@ def lith(frm: str, to: str, hole: str | None = None, desc: str = "tuff") -> dict
             "legible": True, "confidence": "high", "note": None}  # fmt: skip
 
 
-def assay(
-    frm: str, to: str, value: str, unit: str | None, hole: str | None = None
-) -> dict[str, Any]:
+def assay(frm: str, to: str, value: str, unit: str | None, hole: str | None = None) -> dict[str, Any]:
     return {"hole_id_raw": hole, "sample_id_raw": "1", "from_raw": frm, "to_raw": to,
             "au_value_raw": value, "au_unit_raw": unit, "evidence_text": f"{frm} {to} {value}",
             "legible": True, "confidence": "high", "note": None}  # fmt: skip
@@ -57,9 +55,7 @@ def page(
     }  # fmt: skip
 
 
-def db(
-    tmp_path: Path, pages: dict[int, dict[str, Any]], doc: str = "GM 1"
-) -> duckdb.DuckDBPyConnection:
+def db(tmp_path: Path, pages: dict[int, dict[str, Any]], doc: str = "GM 1") -> duckdb.DuckDBPyConnection:
     con = duckdb.connect(str(tmp_path / "n.duckdb"))
     con.execute(SCHEMA)
     for p, payload in pages.items():
@@ -89,9 +85,7 @@ def test_unit_carried_from_header_page_to_continuation(tmp_path: Path) -> None:
         (1, 0.0, pytest.approx(21.6408)),
         (2, pytest.approx(21.6408), pytest.approx(105.3084)),
     ]
-    codes = rows(
-        con, "select code from flags f join lithology l on f.row_id = l.row_id where l.page = 2"
-    )
+    codes = rows(con, "select code from flags f join lithology l on f.row_id = l.row_id where l.page = 2")
     assert ("unit_from_other_page",) in codes
 
 

@@ -30,9 +30,7 @@ class RawField(_Strict):
     evidence_text: str | None = Field(
         description="The printed text the value was read from, copied verbatim (label + value)."
     )
-    legible: bool = Field(
-        description="False if the value is present but cannot be read with certainty."
-    )
+    legible: bool = Field(description="False if the value is present but cannot be read with certainty.")
 
 
 class HoleHeader(_Strict):
@@ -45,13 +43,9 @@ class HoleHeader(_Strict):
         description="Any text saying which grid/datum the coordinates use (e.g. 'UTM', 'mine grid')."
     )
     elevation: RawField
-    azimuth: RawField = Field(
-        description="Azimuth or bearing as printed, e.g. '180', 'N45E', 'North'."
-    )
+    azimuth: RawField = Field(description="Azimuth or bearing as printed, e.g. '180', 'N45E', 'North'.")
     dip: RawField = Field(description="Dip at the collar as printed, e.g. '-60°', '45'.")
-    length: RawField = Field(
-        description="Total or ultimate depth as printed, with its unit if shown."
-    )
+    length: RawField = Field(description="Total or ultimate depth as printed, with its unit if shown.")
     date_started: RawField
     date_completed: RawField
 
@@ -71,12 +65,8 @@ class LithologyRow(_Strict):
     from_raw: str | None
     to_raw: str | None
     rock_code_raw: str | None = Field(description="Short rock name or code column, if any.")
-    description_raw: str | None = Field(
-        description="Full description, original language, verbatim."
-    )
-    evidence_text: str = Field(
-        description="The row exactly as printed (may be abbreviated with '…')."
-    )
+    description_raw: str | None = Field(description="Full description, original language, verbatim.")
+    evidence_text: str = Field(description="The row exactly as printed (may be abbreviated with '…').")
     legible: bool
     confidence: Confidence
     note: str | None = None

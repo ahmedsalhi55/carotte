@@ -183,11 +183,16 @@ class DocState:
     page_unit_inferred: set[int] = field(default_factory=set)
     row_hole: dict[tuple[int, str, int], tuple[str | None, bool]] = field(default_factory=dict)
     flags: list[tuple[str, str, str, str, str, str, str]] = field(default_factory=list)
+    # hole_key -> (unit, source) set by a reviewer or proposed by the match stage
+    overrides: dict[str, tuple[DepthUnit, str]] = field(default_factory=dict)
 
     def flag(self, table: str, row_id: str, code: str, severity: str, message: str) -> None:
         self.flags.append((self.doc_id, table, row_id, STAGE, code, severity, message))
 
     def resolve_unit(self, page: int, key: str | None) -> tuple[DepthUnit | None, str]:
+        ov = self.overrides.get(key) if key else None
+        if ov and ov[1] == "reviewer":
+            return ov[0], "reviewer"
         if page in self.page_unit and page not in self.page_unit_inferred:
             return self.page_unit[page], "page"
         if key in self.holes:
@@ -201,6 +206,8 @@ class DocState:
         report = {u for p, u in self.page_unit.items() if p not in self.page_unit_inferred}
         if len(report) == 1:
             return next(iter(report)), "report"
+        if ov:
+            return ov[0], ov[1]
         if page in self.page_unit:
             return self.page_unit[page], "model_inferred"
         return None, "none"
@@ -283,6 +290,13 @@ _UNIT_FLAGS = {
         "warning",
         "Depth unit {u} taken from other pages of the report.",
     ),
+    "sigeom_length": (
+        "unit_from_sigeom_length",
+        "warning",
+        "Depth unit {u} chosen because it makes the depths agree with the SIGÉOM hole length;"
+        " not printed in the report. Confirm in review.",
+    ),
+    "reviewer": ("unit_set_by_reviewer", "info", "Depth unit {u} set by a reviewer."),
     "model_inferred": (
         "unit_inferred_by_model",
         "warning",
@@ -308,9 +322,7 @@ def _interval_row(
     if k not in hole_uid_of:
         hole_uid_of[k] = uid(st.doc_id, k)
     if k.startswith("UNKNOWN"):
-        st.flag(
-            kind, rid, "hole_id_missing", "error", "No hole number on the page or the one before."
-        )
+        st.flag(kind, rid, "hole_id_missing", "error", "No hole number on the page or the one before.")
     if inherited:
         st.flag(kind, rid, "hole_from_previous_page", "info",
                 "No hole number on this page; taken from the previous page.")  # fmt: skip
@@ -321,9 +333,7 @@ def _interval_row(
     if not r.legible:
         st.flag(kind, rid, "illegible", "warning", getattr(r, "note", None) or "Marked illegible.")
     if r.confidence == "low":
-        st.flag(
-            kind, rid, "low_confidence", "warning", getattr(r, "note", None) or "Low confidence."
-        )
+        st.flag(kind, rid, "low_confidence", "warning", getattr(r, "note", None) or "Low confidence.")
     lang = _lang(pd.ex.language)
     row: dict[str, Any] = {
         "row_id": rid, "hole_uid": hole_uid_of[k], "doc_id": st.doc_id, "page": pd.page,
@@ -335,9 +345,7 @@ def _interval_row(
     def depth(name: str, raw: str | None) -> float | None:
         p = depth_to_m(raw, unit, lang)
         if raw and raw.strip() and p.value is None and unit is not None:
-            st.flag(
-                kind, rid, f"{name}_unparsed", "warning", f"{name} {raw!r}: {'; '.join(p.reasons)}"
-            )
+            st.flag(kind, rid, f"{name}_unparsed", "warning", f"{name} {raw!r}: {'; '.join(p.reasons)}")
         return p.value
 
     if isinstance(r, SurveyRow):
@@ -417,9 +425,7 @@ def _hole_row(st: DocState, acc: HoleAcc, h_uid: str, now: datetime) -> dict[str
     northing = parse_number(n_raw, lang).value if metric else None
     if easting is None or northing is None:
         why = " (local mine grid, not converted)." if grid == "local_mine_grid" else "."
-        st.flag(
-            "holes", h_uid, "no_collar_location", "warning", "No usable collar coordinates" + why
-        )
+        st.flag("holes", h_uid, "no_collar_location", "warning", "No usable collar coordinates" + why)
     year = None
     for rf in dates:
         if rf and rf.value:
@@ -451,6 +457,12 @@ def _hole_row(st: DocState, acc: HoleAcc, h_uid: str, now: datetime) -> dict[str
 
 def normalize_document(con: duckdb.DuckDBPyConnection, doc_id: str) -> dict[str, int]:
     st = DocState(doc_id, _load_pages(con, doc_id))
+    for key, unit, source in con.execute(
+        "select hole_key, unit, source from unit_overrides where doc_id = ? "
+        "order by case source when 'reviewer' then 0 else 1 end desc",
+        [doc_id],
+    ).fetchall():
+        st.overrides[str(key)] = (unit, str(source))
     _scan(st)
     now = datetime.now(UTC)
     hole_uid_of = {k: uid(doc_id, k) for k in st.holes}
@@ -472,9 +484,7 @@ def normalize_document(con: duckdb.DuckDBPyConnection, doc_id: str) -> dict[str,
     return counts
 
 
-def _replace(
-    con: duckdb.DuckDBPyConnection, table: str, doc_id: str, rows: list[dict[str, Any]]
-) -> None:
+def _replace(con: duckdb.DuckDBPyConnection, table: str, doc_id: str, rows: list[dict[str, Any]]) -> None:
     con.execute(f"delete from {table} where doc_id = ?", [doc_id])
     if rows:
         cols = list(rows[0])

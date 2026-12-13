@@ -38,9 +38,7 @@ _COLLAR_WORDS = re.compile(
     r"azimut|azimuth|bearing|dip|plong[ée]e|pendage|utm|coordonn[ée]es)\b",
     re.I,
 )
-_SURVEY_WORDS = re.compile(
-    r"\b(acid\s+test|tropari|survey|déviation|deviation|test\s+de\s+pendage)\b", re.I
-)
+_SURVEY_WORDS = re.compile(r"\b(acid\s+test|tropari|survey|déviation|deviation|test\s+de\s+pendage)\b", re.I)
 _MAP_WORDS = re.compile(r"\b(scale|échelle|legend|légende|plan|section|km|miles?|claims?)\b", re.I)
 _NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)?(?![\w])")
 _INTERVAL = re.compile(r"\d+(?:[.,]\d+)?\s*(?:-{1,3}|–|à|to)\s*\d+(?:[.,]\d+)?")

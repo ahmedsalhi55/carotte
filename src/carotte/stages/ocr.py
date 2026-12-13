@@ -69,16 +69,11 @@ def _extractable_pages(con: duckdb.DuckDBPyConnection, doc_id: str) -> list[int]
     return [int(r[0]) for r in rows]
 
 
-def ocr_document(
-    con: duckdb.DuckDBPyConnection, doc_id: str, pdf_path: Path, data_dir: Path
-) -> int:
+def ocr_document(con: duckdb.DuckDBPyConnection, doc_id: str, pdf_path: Path, data_dir: Path) -> int:
     """Render and store the extractable pages of one document. Idempotent per page."""
     out_dir = data_dir / "ocr" / folder_name(doc_id)
     out_dir.mkdir(parents=True, exist_ok=True)
-    done = {
-        int(r[0])
-        for r in con.execute("select page from pages where doc_id = ?", [doc_id]).fetchall()
-    }
+    done = {int(r[0]) for r in con.execute("select page from pages where doc_id = ?", [doc_id]).fetchall()}
     todo = [p for p in _extractable_pages(con, doc_id) if p not in done]
     with open_pdf(pdf_path) as pdf:
         for pno in todo:
@@ -87,9 +82,7 @@ def ocr_document(
     return len(todo)
 
 
-def _ocr_page(
-    con: duckdb.DuckDBPyConnection, doc_id: str, page: Any, pno: int, out_dir: Path
-) -> None:
+def _ocr_page(con: duckdb.DuckDBPyConnection, doc_id: str, page: Any, pno: int, out_dir: Path) -> None:
     png = out_dir / f"p{pno:04d}.png"
     pix = page.get_pixmap(dpi=RENDER_DPI)
     pix.save(png)
@@ -117,8 +110,5 @@ def _ocr_page(
     if words:
         con.executemany(
             "insert into page_words values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [
-                (doc_id, pno, i, w[0], w[1], w[2], w[3], w[4], w[5], w[6])
-                for i, w in enumerate(words)
-            ],
+            [(doc_id, pno, i, w[0], w[1], w[2], w[3], w[4], w[5], w[6]) for i, w in enumerate(words)],
         )

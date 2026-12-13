@@ -58,9 +58,7 @@ class CompletedRun:
 Runner = Callable[[Sequence[str], Path, Mapping[str, str], float], CompletedRun]
 
 
-def subprocess_runner(
-    argv: Sequence[str], cwd: Path, env: Mapping[str, str], timeout: float
-) -> CompletedRun:
+def subprocess_runner(argv: Sequence[str], cwd: Path, env: Mapping[str, str], timeout: float) -> CompletedRun:
     p = subprocess.run(  # argv is a list built by us; no shell
         list(argv),
         cwd=cwd,
