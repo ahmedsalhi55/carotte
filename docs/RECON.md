@@ -169,6 +169,14 @@ Token estimate per page call, **to be replaced by ledger numbers**: page image r
 ~1,200×1,568 px ≈ 2,500 input tokens; text layer 400–900; prompt + JSON schema ≈ 1,500; Claude
 Code's own system prompt: unknown, to measure; output 1,500–4,000 tokens for a dense page.
 
+### Update 2026-12-14: measured
+
+Ten real calls (2 pages × 5 reports) are in `data/usage_ledger.csv`. Per page: about 19.5k input
+tokens, most of them cache reads and cache writes (system prompt, schema, image), and 3.6k
+(sonnet) to 8.1k (haiku, dense pages) output tokens. Four turns per call; 25–30 s per page.
+Projection for 40 full reports: about 1,800 calls, 13 h of model time, $69 API-equivalent as
+estimated by the CLI. This led to ADR-016 (extract per hole). Details are in PROGRESS.md.
+
 ## 8. Machine and tooling
 
 | Tool | State |

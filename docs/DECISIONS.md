@@ -73,3 +73,8 @@ Format: decision · alternatives · why.
 ## ADR-015 Page images only for pages worth extracting
 - **Decision:** the `ocr` stage renders 200 dpi PNGs only for pages that triage labels as logs or tables. The viewer renders any page from the PDF itself.
 - **Why:** about 0.4 MB per PNG. There is no reason to store images of prose and map pages.
+
+## ADR-016 Phase 3 extracts selected holes, not whole reports
+- **Decision:** for each report in the target set, extract every page of a few selected holes (default 3), chosen among holes SIGÉOM also lists, and spread across eras and scan quality. A whole report is extracted only when it is small.
+- **Alternatives:** extract every flagged page of 40 reports (measured projection: about 1,800 calls, 13 h of model time, $69 API-equivalent); fewer reports.
+- **Why:** 1,800 calls cannot fit in a Pro plan shared with daily use. The evaluation is per hole (25–40 gold holes). Holes that SIGÉOM also lists get the automatic length/azimuth/dip check for free. The brief favours diversity over volume.
