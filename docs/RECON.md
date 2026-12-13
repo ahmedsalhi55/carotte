@@ -124,7 +124,7 @@ Scan quality (my judgement from one log page per report; to be confirmed during 
 
 Findings:
 
-1. **Every page is a 300 dpi scan and almost every page already has a text layer** (565 of 575).
+1. **Every page is a 300 dpi scan and almost every page already has a text layer** (565 of 576).
    The ministry ran OCR on them. Tesseract is therefore not on the critical path for Phase 1.
 2. **That text layer is unreliable for tables.** Typed prose and typed logs read well. Table
    columns lose their order, and digits are misread (`17,0`, `1C0`, `ç).01`, `7.5.7.`). Values must
@@ -156,7 +156,7 @@ table or log**. With the provisional heuristic triage (`carotte.stages.triage`, 
 | GM 04429 | 52 | 51 |
 | GM 68585 | 124 | 121 |
 | GM 56594 | 201 | 187 |
-| **Total** | **575** | **539** (median 45 per report) |
+| **Total** | **576** | **539** (median 45 per report) |
 
 The heuristic is probably over-inclusive, but this sample was picked for drill content, so most
 pages really are logs or certificates. **Projection: 40 reports × ~45 pages ≈ 1,800 calls.** That

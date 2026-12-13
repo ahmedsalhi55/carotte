@@ -34,7 +34,8 @@ class Settings(BaseSettings):
     # Work dir for `claude -p`. Must be outside the project so CLAUDE.md is not loaded.
     claude_workdir: Path = Path.home() / ".cache" / "carotte" / "claude-work"
     ollama_host: str = "http://127.0.0.1:11434"
-    ollama_model: str = "qwen3:4b-instruct-2507-q4_K_M"
+    ollama_model: str = "qwen3:4b-instruct-2507-q4_K_M"  # text: triage, translation
+    ollama_vision_model: str = "qwen3-vl:4b"  # page extraction when EXTRACTOR_BACKEND=ollama
     http_min_interval_s: float = 2.0
     data_dir: Path = Path("data")
 

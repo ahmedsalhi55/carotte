@@ -8,11 +8,11 @@ from carotte.schemas.extraction import PROMPT_SCHEMA_VERSION
 PROMPT_VERSION = f"p1/{PROMPT_SCHEMA_VERSION}"
 MAX_OCR_CHARS = 4000
 
-SYSTEM_PROMPT = """\
+_SYSTEM_TEMPLATE = """\
 You transcribe drill-hole data from ONE scanned page of a historical mineral exploration \
-report from Quebec (1930s to today, English or French). Open the page image with the Read \
-tool at the path given. The OCR text supplied with it comes from an old automatic OCR and is \
-often wrong inside tables: use it only as a hint. The image is the authority.
+report from Quebec (1930s to today, English or French). {image_instruction} \
+The OCR text supplied with it comes from an old automatic OCR and is often wrong inside \
+tables: use it only as a hint. The image is the authority.
 
 Rules:
 1. Transcribe, never compute or convert. Copy every value exactly as printed, with its \
@@ -39,3 +39,11 @@ def build_user_prompt(doc_id: str, page: int, image_name: str, ocr_text: str) ->
         f"OCR text layer (unreliable, hint only):\n<ocr>\n{ocr}\n</ocr>\n\n"
         "Read the image, then return the structured output."
     )
+
+
+SYSTEM_PROMPT = _SYSTEM_TEMPLATE.format(
+    image_instruction="Open the page image with the Read tool at the path given."
+)
+# Same rules for backends that receive the image directly (Ollama). The wording of the rules
+# is identical, so results from both backends are comparable.
+SYSTEM_PROMPT_IMAGE_ATTACHED = _SYSTEM_TEMPLATE.format(image_instruction="The page image is attached.")

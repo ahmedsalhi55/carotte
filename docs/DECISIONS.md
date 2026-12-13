@@ -25,7 +25,7 @@ Format: decision · alternatives · why.
 ## ADR-005 Existing text layer first; Tesseract later and only if needed
 - **Decision:** triage and evidence word boxes use the PDF's own text layer through PyMuPDF. Values are read from the page image by the vision model.
 - **Alternatives:** re-OCR every page with ocrmypdf/Tesseract `fra+eng`.
-- **Why:** 565 of 575 sample pages already have a text layer (ministry OCR). It is good on prose and typed logs and bad on table columns. Re-OCR costs time and a system install. It will be added when a measurement shows it beats the existing layer.
+- **Why:** 565 of 576 sample pages already have a text layer (ministry OCR). It is good on prose and typed logs and bad on table columns. Re-OCR costs time and a system install. It will be added when a measurement shows it beats the existing layer.
 
 ## ADR-006 Scans and page images stay local (decided by the operator, 2026-12-13)
 - **Decision:** no PDF, page image or page crop goes into git, `sample_data/` or the public demo. Locally, the UI shows the page with the evidence box. The public demo shows extracted values, their `evidence_text`, doc and page number, and a link to the official PDF on gq.mines.gouv.qc.ca.
@@ -44,7 +44,7 @@ Format: decision · alternatives · why.
 
 ## ADR-009 Recon sample selection
 - **Decision:** 10 GM reports with 3–25 SIGÉOM holes in the AOI: 4 before 1960, 3 from 1960–89, 3 from 1990 on, at least one French report per later era. Candidates per stratum were ordered by `md5(doc_id)` (deterministic), then picked by hand for layout variety. The list is `sample_data/recon_sample.csv`.
-- **Why:** covers the eras and layouts the eval needs, while staying small (575 pages).
+- **Why:** covers the eras and layouts the eval needs, while staying small (576 pages).
 
 ## ADR-010 Python tooling
 - **Decision:** uv, Typer CLI, structlog (JSON when not on a TTY), mypy `--strict`, ruff, pytest. PyMuPDF calls go through `carotte/pdf.py` because PyMuPDF has partial type hints.

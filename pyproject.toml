@@ -49,6 +49,10 @@ packages = ["carotte"]
 module = ["pymupdf", "pyproj", "pyproj.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = ["carotte.pdf"]  # the one module that calls PyMuPDF, which has partial type hints
+disallow_untyped_calls = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"

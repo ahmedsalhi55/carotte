@@ -23,10 +23,11 @@ import shutil
 import subprocess
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from carotte.extract.base import BackendError, PageRequest, PageResponse, UsageLimitError
 from carotte.extract.prompt import SYSTEM_PROMPT, build_user_prompt
 from carotte.ledger import LedgerRow
 from carotte.ledger import append as ledger_append
@@ -38,14 +39,6 @@ _USAGE_LIMIT = re.compile(
     re.I,
 )
 FORBIDDEN_FLAGS = frozenset({"--bare", "--dangerously-skip-permissions"})
-
-
-class BackendError(RuntimeError):
-    """The call ran but produced no usable structured output."""
-
-
-class UsageLimitError(RuntimeError):
-    """Pro usage (or a rate limit) is exhausted. Stop the run cleanly and resume later."""
 
 
 @dataclass(frozen=True)
@@ -98,23 +91,6 @@ def child_env(environ: Mapping[str, str] | None = None) -> dict[str, str]:
     }
     env.pop("ANTHROPIC_API_KEY", None)
     return env
-
-
-@dataclass
-class PageRequest:
-    doc_id: str
-    page: int
-    png_path: Path
-    ocr_text: str
-    model: str
-
-
-@dataclass
-class PageResponse:
-    structured: dict[str, Any]
-    model: str
-    duration_s: float
-    usage: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

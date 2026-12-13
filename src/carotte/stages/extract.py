@@ -16,12 +16,18 @@ import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Literal
 
 import duckdb
 from pydantic import ValidationError
 
-from carotte.extract.claude_cli import BackendError, PageRequest, PageResponse, UsageLimitError
+from carotte.extract.base import (
+    Backend,
+    BackendError,
+    BackendUnavailableError,
+    PageRequest,
+    UsageLimitError,
+)
 from carotte.extract.prompt import PROMPT_VERSION
 from carotte.log import get_logger
 from carotte.schemas.extraction import PageExtraction
@@ -32,12 +38,6 @@ log = get_logger(__name__)
 # model is tried there. Messy pages (handwriting, dense tables) get the strong model.
 # The threshold is a starting point, to be calibrated against the gold set.
 FAST_MODEL_MIN_TEXT_QUALITY = 0.80
-
-
-class Backend(Protocol):
-    name: str
-
-    def extract_page(self, req: PageRequest) -> PageResponse: ...
 
 
 def choose_model(text_quality: float | None, fast: str, strong: str) -> str:
@@ -58,7 +58,7 @@ class ExtractSummary:
     invalid: int = 0
     errors: int = 0
     skipped_done: int = 0
-    stopped: Literal["completed", "budget", "usage_limit"] = "completed"
+    stopped: Literal["completed", "budget", "usage_limit", "backend_unavailable"] = "completed"
     resume_at: tuple[str, int] | None = None
     messages: list[str] = field(default_factory=list)
 
@@ -133,6 +133,12 @@ def run_extract(
             s.stopped, s.resume_at = "usage_limit", (doc_id, page)
             s.messages.append(str(exc))
             log.warning("extract.usage_limit", doc_id=doc_id, page=page)
+            break
+        except BackendUnavailableError as exc:
+            s.calls -= 1  # nothing was processed
+            s.stopped, s.resume_at = "backend_unavailable", (doc_id, page)
+            s.messages.append(str(exc))
+            log.error("extract.backend_unavailable", error=str(exc))
             break
         except BackendError as exc:
             _store(con, doc_id, page, backend.name, model, key, "error", None, str(exc), False)
