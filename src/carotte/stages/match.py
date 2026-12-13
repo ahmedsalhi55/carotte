@@ -202,5 +202,23 @@ def match_document(con: duckdb.DuckDBPyConnection, doc_id: str) -> dict[str, int
                where holes.hole_uid = ? and s.sigeom_id = ? and s.utm_e is not null""",
             [h_uid, c.sigeom_id],
         )
+    # Collar location is known only now (report coordinates or SIGÉOM's): flag holes without.
+    for h_uid, grid, source in con.execute(
+        "select hole_uid, grid_type, coords_source from holes where doc_id = ?", [doc_id]
+    ).fetchall():
+        if source == "sigeom":
+            msg = "Collar coordinates taken from SIGÉOM (EPSG:26918), not from the report"
+            if grid == "local_mine_grid":
+                msg += "; the report gives local mine-grid values, kept as raw text"
+            con.execute(
+                "insert into flags values (?, 'holes', ?, ?, 'collar_from_sigeom', 'info', ?)",
+                [doc_id, h_uid, STAGE, msg + "."],
+            )
+        elif source is None:
+            why = " (local mine grid, not converted)" if grid == "local_mine_grid" else ""
+            con.execute(
+                "insert into flags values (?, 'holes', ?, ?, 'no_collar_location', 'warning', ?)",
+                [doc_id, h_uid, STAGE, f"No usable collar location{why} and no SIGÉOM match."],
+            )
     log.info("match.done", doc_id=doc_id, proposed_units=proposed, **counts)
     return {**counts, "proposed_units": proposed}

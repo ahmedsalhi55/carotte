@@ -221,5 +221,27 @@ def match(doc: list[str] = typer.Option([], "--doc")) -> None:
             typer.echo(f"{doc_id:<12} " + " ".join(f"{k}={v}" for k, v in c.items()))
 
 
+@app.command()
+def export(
+    out: Path = typer.Option(Path("data/export"), "--out"),
+    include: str = typer.Option("all", "--include", help="'approved' (approved+edited) or 'all'."),
+    doc: list[str] = typer.Option([], "--doc"),
+) -> None:
+    """Write collar/survey/lithology/assay CSVs, collars.gpkg and metadata.json."""
+    from carotte.sources.examine import normalize_doc_id
+    from carotte.stages.export import export_all
+
+    if include not in ("approved", "all"):
+        raise typer.BadParameter("--include must be 'approved' or 'all'")
+    s = get_settings()
+    with connect(s.data_dir) as con:
+        meta = export_all(
+            con, out, "approved" if include == "approved" else "all",
+            [normalize_doc_id(d) for d in doc] or None,
+        )  # fmt: skip
+    typer.echo(f"{out}: " + " ".join(f"{k}={v}" for k, v in meta["rows"].items())
+               + f" gpkg_collars={meta['collars_in_geopackage']}")  # fmt: skip
+
+
 if __name__ == "__main__":
     app()

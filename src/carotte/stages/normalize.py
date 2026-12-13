@@ -423,9 +423,6 @@ def _hole_row(st: DocState, acc: HoleAcc, h_uid: str, now: datetime) -> dict[str
     metric = grid in ("utm", "mtm", "latlon")
     easting = parse_number(e_raw, lang).value if metric else None
     northing = parse_number(n_raw, lang).value if metric else None
-    if easting is None or northing is None:
-        why = " (local mine grid, not converted)." if grid == "local_mine_grid" else "."
-        st.flag("holes", h_uid, "no_collar_location", "warning", "No usable collar coordinates" + why)
     year = None
     for rf in dates:
         if rf and rf.value:
