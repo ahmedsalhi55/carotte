@@ -112,6 +112,7 @@ def extract(
     doc: list[str] = typer.Option([], "--doc"),
     limit: int | None = typer.Option(None, "--limit", help="Max pages to consider."),
     max_calls: int | None = typer.Option(None, "--max-calls", help="Overrides .env cap."),
+    page: list[int] = typer.Option([], "--page", help="Only these page numbers. Repeatable."),
 ) -> None:
     """Send rendered table/log pages to the model backend (one page per call)."""
     import shutil
@@ -138,7 +139,7 @@ def extract(
         summary = run_extract(
             con, backend, s.data_dir / "extract" / "cache", cap,
             s.claude_model_fast, s.claude_model_strong,
-            [normalize_doc_id(d) for d in doc] or None, limit,
+            [normalize_doc_id(d) for d in doc] or None, limit, page or None,
         )  # fmt: skip
     typer.echo(
         f"calls={summary.calls} ok={summary.ok} cached={summary.cached} "
@@ -146,10 +147,10 @@ def extract(
         f"stopped={summary.stopped}"
     )
     if summary.resume_at:
-        doc_id, page = summary.resume_at
+        doc_id, resume_page = summary.resume_at
         line = (
             f"- {datetime.now(UTC):%Y-%m-%d %H:%M} UTC: extract stopped ({summary.stopped}) "
-            f"at {doc_id} p{page}. Resume: `uv run carotte extract` (done pages are skipped)."
+            f"at {doc_id} p{resume_page}. Resume: `uv run carotte extract` (done pages skipped)."
         )
         progress = Path("PROGRESS.md")
         text = progress.read_text(encoding="utf-8") if progress.exists() else ""

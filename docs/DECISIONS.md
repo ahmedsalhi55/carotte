@@ -61,7 +61,7 @@ Format: decision · alternatives · why.
 - **Why:** a model doing arithmetic can be silently wrong and cannot be unit-tested. Deterministic code can be, and the raw string stays next to the converted value for review. Evidence is per row, not per cell: one printed row covers all its values and keeps the output (and tokens) about half the size.
 
 ## ADR-013 How `claude -p` is called
-- **Decision:** `--output-format json --json-schema <inline> --model <alias> --system-prompt <ours> --tools Read --allowedTools Read --max-turns 4 --no-session-persistence --strict-mcp-config`, run from a work folder outside the project (`CLAUDE_WORKDIR`, default `~/.cache/carotte/claude-work`). The page PNG is copied there and read as `./page_NNNN.png`. `ANTHROPIC_API_KEY` is stripped from the child environment.
+- **Decision:** `--output-format json --json-schema <inline> --model <alias> --system-prompt <ours> --tools Read --allowedTools Read --max-turns 6 --no-session-persistence --strict-mcp-config`, run from a work folder outside the project (`CLAUDE_WORKDIR`, default `~/.cache/carotte/claude-work`). The page PNG is copied there and read as `./page_NNNN.png`. `ANTHROPIC_API_KEY` is stripped from the child environment.
 - **Alternatives:** `--bare` (skips CLAUDE.md, hooks and MCP); running inside the project.
 - **Why:** `--bare` requires an API key, i.e. paid billing, so it is forbidden in code. Running inside the project would send the 22 KB `CLAUDE.md` with every call. A replaced system prompt and a single tool keep the fixed cost per call low. Still to confirm on the first live call: that structured output works with a replaced system prompt, and the real token counts.
 

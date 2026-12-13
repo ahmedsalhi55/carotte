@@ -124,7 +124,7 @@ class ClaudeCliBackend:
     claude_bin: str
     workdir: Path
     ledger_path: Path
-    max_turns: int = 4
+    max_turns: int = 6
     timeout_s: float = 600.0
     runner: Runner = subprocess_runner
     name: str = "claude_cli"
