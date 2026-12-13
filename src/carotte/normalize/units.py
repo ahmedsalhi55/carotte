@@ -1,0 +1,207 @@
+"""Deterministic conversions: numbers, depths, gold grades, angles.
+
+Rules that every function follows:
+- never guess: an ambiguous or unreadable input gives `None` plus a reason;
+- never turn "trace" / "nil" / "<0.01" into 0;
+- conversion factors are derived from unit definitions, not typed in.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Literal
+
+# --- unit definitions -------------------------------------------------------------------
+FOOT_M = 0.3048  # international foot (exact)
+TROY_OZ_G = 31.1034768  # exact
+SHORT_TON_T = 0.90718474  # 2000 lb, exact
+DWT_G = TROY_OZ_G / 20  # pennyweight
+
+OZ_PER_TON_TO_GPT = TROY_OZ_G / SHORT_TON_T  # 34.2857...
+DWT_PER_TON_TO_GPT = DWT_G / SHORT_TON_T  # 1.71429...
+
+Lang = Literal["fr", "en", "mixed", "unknown"]
+
+
+@dataclass
+class Parsed:
+    value: float | None
+    reasons: list[str] = field(default_factory=list)
+
+
+# --- numbers ----------------------------------------------------------------------------
+_NUM = re.compile(r"^[+-]?(\d{1,3}(?:[   ]\d{3})+|\d+)(?:([.,])(\d+))?$")
+
+
+def parse_number(raw: str | None, lang: Lang = "unknown") -> Parsed:
+    """'1,25' (fr) -> 1.25; '1 250' -> 1250; '1,250' is ambiguous unless the language says.
+
+    In French documents a comma is a decimal mark. In English ones a comma followed by
+    exactly three digits is a thousands separator. With no language, that case is ambiguous.
+    """
+    if raw is None:
+        return Parsed(None, ["missing"])
+    s = raw.strip().replace("−", "-").replace("–", "-")
+    s = re.sub(r"\s*(°|º)$", "", s)
+    m = _NUM.match(s)
+    if not m:
+        return Parsed(None, [f"not a number: {raw!r}"])
+    int_part, sep, frac = m.group(1), m.group(2), m.group(3)
+    sign = -1.0 if s.startswith("-") else 1.0
+    int_digits = re.sub(r"[   ]", "", int_part)
+    if sep is None:
+        return Parsed(sign * float(int_digits))
+    if sep == "," and len(frac) == 3 and lang != "fr":
+        if lang == "en":
+            return Parsed(sign * float(int_digits + frac))
+        return Parsed(None, [f"ambiguous comma in {raw!r} (decimal or thousands?)"])
+    return Parsed(sign * float(f"{int_digits}.{frac}"))
+
+
+# --- depths -----------------------------------------------------------------------------
+_FEET = {"ft", "ft.", "feet", "foot", "'", "pi", "pi.", "pieds", "pied", "(pi)", "(ft)", "(ft.)"}
+_METRES = {"m", "m.", "metres", "meters", "mètres", "metre", "meter", "mètre", "(m)"}
+
+DepthUnit = Literal["ft", "m"]
+
+
+def parse_depth_unit(raw: str | None) -> DepthUnit | None:
+    if raw is None:
+        return None
+    s = raw.strip().lower()
+    if s in _FEET or re.search(r"\b(feet|ft|pieds?)\b|\(pi\)", s):
+        return "ft"
+    if s in _METRES or re.search(r"\b(m[eè]tres?|meters?)\b|\(m\)", s):
+        return "m"
+    return None
+
+
+def depth_to_m(raw: str | None, unit: DepthUnit | None, lang: Lang = "unknown") -> Parsed:
+    num = parse_number(_strip_depth_suffix(raw), lang)
+    if num.value is None:
+        return num
+    if unit is None:
+        return Parsed(None, ["depth unit unknown"])
+    factor = FOOT_M if unit == "ft" else 1.0
+    return Parsed(round(num.value * factor, 4))
+
+
+def _strip_depth_suffix(raw: str | None) -> str | None:
+    if raw is None:
+        return None
+    return re.sub(r"\s*(ft\.?|feet|m\.?|'|pi\.?)\s*$", "", raw.strip(), flags=re.I)
+
+
+# --- gold -------------------------------------------------------------------------------
+@dataclass
+class GoldValue:
+    au_gpt: float | None
+    below_detection: bool
+    detection_limit_gpt: float | None
+    reasons: list[str] = field(default_factory=list)
+
+
+_BELOW_WORDS = re.compile(r"^(tr\.?|trace|traces|nil|n\.?d\.?|nd|bdl|<\s*d\.?l\.?|n/d)$", re.I)
+
+
+def gold_unit_factor(raw_unit: str | None) -> float | None:
+    """Multiplier from the printed unit to g/t, or None if the unit is not recognised."""
+    if raw_unit is None:
+        return None
+    u = re.sub(r"[\s.()]", "", raw_unit.lower())
+    u = u.replace("au", "")
+    if re.fullmatch(r"oz/?(t|ton|st|shortton)|ozpert(on)?|oz", u):
+        return OZ_PER_TON_TO_GPT
+    if re.fullmatch(r"dwts?(/?(t|ton))?", u):
+        return DWT_PER_TON_TO_GPT
+    if u in {"ppb", "µg/kg", "ug/kg", "mg/t"}:
+        return 1 / 1000
+    if u in {"g/t", "g/mt", "gpt", "g/tm", "ppm", "gm/t", "grams/t", "g/tonne"}:
+        return 1.0
+    return None
+
+
+def normalize_gold(
+    raw_value: str | None, raw_unit: str | None, lang: Lang = "unknown"
+) -> GoldValue:
+    if raw_value is None or not raw_value.strip():
+        return GoldValue(None, False, None, ["missing"])
+    v = raw_value.strip()
+    if _BELOW_WORDS.match(v):
+        return GoldValue(None, True, None, [f"below detection as printed: {v!r}"])
+    factor = gold_unit_factor(raw_unit)
+    if v.startswith("<"):
+        limit = parse_number(v[1:], lang)
+        if limit.value is None or factor is None:
+            return GoldValue(
+                None, True, None, ["below detection; limit not convertible", *limit.reasons]
+            )
+        return GoldValue(None, True, limit.value * factor)
+    num = parse_number(v, lang)
+    if num.value is None:
+        return GoldValue(None, False, None, num.reasons)
+    if factor is None:
+        return GoldValue(None, False, None, [f"unknown gold unit {raw_unit!r}"])
+    return GoldValue(num.value * factor, False, None)
+
+
+# --- angles -----------------------------------------------------------------------------
+_QUADRANT = re.compile(r"^(?P<a>[NS])\s*(?P<deg>\d+(?:[.,]\d+)?)?\s*°?\s*(?P<b>[EWO])?$", re.I)
+_CARDINAL = {
+    "N": 0.0,
+    "NORTH": 0.0,
+    "NORD": 0.0,
+    "E": 90.0,
+    "EAST": 90.0,
+    "EST": 90.0,
+    "S": 180.0,
+    "SOUTH": 180.0,
+    "SUD": 180.0,
+    "W": 270.0,
+    "WEST": 270.0,
+    "O": 270.0,
+    "OUEST": 270.0,
+}
+
+
+def parse_azimuth(raw: str | None, lang: Lang = "unknown") -> Parsed:
+    """'180', '360' (north, returned as 0), 'N45E', 'S30W', 'N 20° O', 'North'."""
+    if raw is None:
+        return Parsed(None, ["missing"])
+    s = raw.strip().upper().replace("°", "° ").strip()
+    if s.rstrip("° ") in _CARDINAL:
+        return Parsed(_CARDINAL[s.rstrip("° ")])
+    m = _QUADRANT.match(s.replace(" ", ""))
+    if m and m.group("deg") and m.group("b"):
+        deg = float(m.group("deg").replace(",", "."))
+        if deg > 90:
+            return Parsed(None, [f"quadrant bearing over 90°: {raw!r}"])
+        a, b = m.group("a"), m.group("b").replace("O", "W")
+        az = {("N", "E"): deg, ("S", "E"): 180 - deg, ("S", "W"): 180 + deg, ("N", "W"): 360 - deg}[
+            (a, b)
+        ]
+        return Parsed(az % 360)
+    num = parse_number(raw, lang)
+    if num.value is None:
+        return num
+    if not 0 <= num.value <= 360:
+        return Parsed(num.value, [f"azimuth out of 0-360: {num.value}"])
+    return Parsed(num.value % 360)
+
+
+def parse_dip(raw: str | None, lang: Lang = "unknown") -> Parsed:
+    """Return dip with downward = negative. A positive printed dip is assumed downward
+    (surface holes) and flagged, because underground holes can point up."""
+    num = parse_number(raw, lang)
+    if num.value is None:
+        return num
+    if num.value > 0:
+        return Parsed(-num.value, ["dip_sign_assumed: printed positive, stored as downward"])
+    return num
+
+
+def azimuth_difference(a: float, b: float) -> float:
+    """Smallest angle between two azimuths (359 vs 1 -> 2)."""
+    d = abs(a - b) % 360
+    return min(d, 360 - d)

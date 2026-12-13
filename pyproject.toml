@@ -58,3 +58,4 @@ extend-immutable-calls = ["typer.Option", "typer.Argument"]
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/*" = ["E501"]  # recon scripts hold long SQL strings
+"src/carotte/schemas/extraction.py" = ["E501"]  # field descriptions are prompt text

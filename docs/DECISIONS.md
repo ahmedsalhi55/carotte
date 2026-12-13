@@ -27,10 +27,10 @@ Format: decision · alternatives · why.
 - **Alternatives:** re-OCR every page with ocrmypdf/Tesseract `fra+eng`.
 - **Why:** 565 of 575 sample pages already have a text layer (ministry OCR). It is good on prose and typed logs and bad on table columns. Re-OCR costs time and a system install. It will be added when a measurement shows it beats the existing layer.
 
-## ADR-006 Scans and page images stay local until the licence question is settled
-- **Decision:** no PDF, page image or page crop goes into git, `sample_data/` or the public demo. The demo can link to the official PDF URL instead.
-- **Alternatives:** embed page crops as evidence in the public demo.
-- **Why:** the documents carry no open licence, and the Quebec copyright notice requires authorisation to reproduce or publish. Hard stop (c): the operator decides.
+## ADR-006 Scans and page images stay local (decided by the operator, 2026-12-13)
+- **Decision:** no PDF, page image or page crop goes into git, `sample_data/` or the public demo. Locally, the UI shows the page with the evidence box. The public demo shows extracted values, their `evidence_text`, doc and page number, and a link to the official PDF on gq.mines.gouv.qc.ca.
+- **Alternatives:** embed page crops as evidence in the public demo; ask the ministry for reproduction authorisation.
+- **Why:** the documents carry no open licence, and the Quebec copyright notice requires authorisation to reproduce or publish. The operator chose "keep scans local" at hard stop (c). Revisit only if authorisation is obtained.
 
 ## ADR-007 The User-Agent carries a contact address only when the operator sets one
 - **Decision:** `Carotte/<version> (independent research project; …)` plus `contact: <CONTACT_EMAIL>` when `.env` sets it.
