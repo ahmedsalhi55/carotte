@@ -160,5 +160,24 @@ def extract(
         typer.echo(line)
 
 
+@app.command()
+def normalize(doc: list[str] = typer.Option([], "--doc")) -> None:
+    """Turn validated page extractions into hole / lithology / assay / survey tables."""
+    from carotte.sources.examine import normalize_doc_id
+    from carotte.stages.normalize import normalize_document
+
+    s = get_settings()
+    with connect(s.data_dir) as con:
+        ids = [normalize_doc_id(d) for d in doc] or [
+            str(r[0])
+            for r in con.execute(
+                "select distinct doc_id from extractions where status = 'ok' order by 1"
+            ).fetchall()
+        ]
+        for doc_id in ids:
+            c = normalize_document(con, doc_id)
+            typer.echo(f"{doc_id:<12} " + " ".join(f"{k}={v}" for k, v in c.items()))
+
+
 if __name__ == "__main__":
     app()

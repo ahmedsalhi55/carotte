@@ -76,6 +76,187 @@ create table if not exists extractions (
     extracted_at   timestamptz,
     primary key (doc_id, page, prompt_version, model)
 );
+
+-- Normalised tables. Units: metres, degrees, g/t. Raw strings are kept next to values.
+-- Row ids are deterministic (doc, page, table, row number), so a re-run updates the same
+-- rows and human reviews/edits (separate tables below) are never lost.
+
+create table if not exists holes (
+    hole_uid        varchar primary key,     -- sha1(doc_id|hole_key)[:16]
+    doc_id          varchar not null,
+    hole_key        varchar not null,        -- separator-free key, e.g. 'UB190'
+    hole_id_raw     varchar,
+    hole_id_norm    varchar,
+    company         varchar,
+    year            integer,
+    easting         double,
+    northing        double,
+    easting_raw     varchar,
+    northing_raw    varchar,
+    crs_raw         varchar,
+    grid_type       varchar,                 -- utm | mtm | latlon | local_mine_grid | unknown
+    coords_source   varchar,                 -- report | sigeom | null
+    elevation       double,
+    azimuth         double,
+    dip             double,
+    length_m        double,
+    length_raw      varchar,
+    depth_unit      varchar,                 -- ft | m | null
+    depth_unit_source varchar,               -- page | hole | report | sigeom_length | none
+    pages           integer[],
+    field_provenance json,                   -- {field: {page, evidence_text, confidence}}
+    method          varchar,
+    model           varchar,
+    normalized_at   timestamptz
+);
+
+create table if not exists lithology (
+    row_id          varchar primary key,
+    hole_uid        varchar not null,
+    doc_id          varchar not null,
+    page            integer not null,
+    row_no          integer not null,
+    from_m          double,
+    to_m            double,
+    from_raw        varchar,
+    to_raw          varchar,
+    depth_unit      varchar,
+    rock_code_raw   varchar,
+    description_raw varchar,
+    description_en  varchar,                 -- machine translation, labelled in the UI
+    description_en_model varchar,
+    evidence_text   varchar,
+    bbox            double[],                -- PDF points x0, y0, x1, y1 (null if not located)
+    legible         boolean,
+    confidence      varchar,
+    method          varchar,
+    model           varchar,
+    extracted_at    timestamptz
+);
+
+create table if not exists assays (
+    row_id          varchar primary key,
+    hole_uid        varchar not null,
+    doc_id          varchar not null,
+    page            integer not null,
+    row_no          integer not null,
+    sample_id       varchar,
+    from_m          double,
+    to_m            double,
+    from_raw        varchar,
+    to_raw          varchar,
+    depth_unit      varchar,
+    au_value_raw    varchar,
+    au_unit_raw     varchar,
+    au_gpt          double,
+    below_detection boolean,
+    detection_limit_gpt double,
+    evidence_text   varchar,
+    bbox            double[],
+    legible         boolean,
+    confidence      varchar,
+    method          varchar,
+    model           varchar,
+    extracted_at    timestamptz
+);
+
+create table if not exists surveys (
+    row_id          varchar primary key,
+    hole_uid        varchar not null,
+    doc_id          varchar not null,
+    page            integer not null,
+    row_no          integer not null,
+    depth_m         double,
+    depth_raw       varchar,
+    azimuth         double,
+    azimuth_raw     varchar,
+    dip             double,
+    dip_raw         varchar,
+    depth_unit      varchar,
+    evidence_text   varchar,
+    bbox            double[],
+    legible         boolean,
+    confidence      varchar,
+    method          varchar,
+    model           varchar,
+    extracted_at    timestamptz
+);
+
+-- One row per problem found. Each stage replaces only its own flags.
+create table if not exists flags (
+    doc_id          varchar not null,
+    row_table       varchar not null,        -- holes | lithology | assays | surveys
+    row_id          varchar not null,        -- hole_uid for holes
+    stage           varchar not null,        -- normalize | validate | match
+    code            varchar not null,
+    severity        varchar not null,        -- info | warning | error
+    message         varchar
+);
+
+-- Links between extracted holes and SIGÉOM records, with the automatic checks.
+create table if not exists hole_matches (
+    hole_uid        varchar primary key,
+    sigeom_id       double,                  -- NUMR_FORG_DIAMN
+    sigeom_hole_id  varchar,
+    method          varchar,                 -- exact_key | suffix_key | none
+    length_sigeom_m double,
+    length_diff_pct double,
+    azimuth_sigeom  double,
+    azimuth_diff    double,
+    dip_sigeom      double,
+    dip_diff        double,
+    length_check    varchar,                 -- pass | fail | n/a | excluded
+    azimuth_check   varchar,
+    dip_check       varchar,
+    matched_at      timestamptz
+);
+
+-- Human review. Never touched by pipeline re-runs.
+create table if not exists reviews (
+    row_table       varchar not null,
+    row_id          varchar not null,
+    status          varchar not null,        -- approved | edited | rejected
+    reviewer        varchar not null,
+    reviewed_at     timestamptz not null,
+    primary key (row_table, row_id)
+);
+
+create table if not exists edit_log (
+    edit_id         varchar primary key,
+    row_table       varchar not null,
+    row_id          varchar not null,
+    field           varchar not null,
+    old_value       varchar,
+    new_value       varchar,
+    action          varchar not null,        -- approve | edit | reject | revert
+    editor          varchar not null,
+    edited_at       timestamptz not null,
+    note            varchar
+);
+
+-- Telemetry: every pipeline run and stage, stored locally. Nothing is sent anywhere.
+create table if not exists runs (
+    run_id          varchar primary key,
+    command         varchar not null,
+    args            json,
+    pipeline_version varchar,
+    started_at      timestamptz not null,
+    finished_at     timestamptz,
+    status          varchar,                 -- running | ok | error | stopped
+    error           varchar,
+    host            varchar
+);
+
+create table if not exists run_events (
+    run_id          varchar not null,
+    ts              timestamptz not null,
+    stage           varchar not null,
+    doc_id          varchar,
+    page            integer,
+    event           varchar not null,        -- e.g. page_done, doc_error, call
+    duration_ms     double,
+    detail          json
+);
 """
 
 
