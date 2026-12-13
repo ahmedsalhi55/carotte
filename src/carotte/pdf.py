@@ -37,3 +37,13 @@ def png_for_model(path: Path, max_side: int) -> bytes:
         pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom))
     data: bytes = pix.tobytes("png")
     return data
+
+
+def render_page_png(path: Path, page: int, dpi: int) -> tuple[bytes, tuple[float, float]]:
+    """Render one page (1-based) to PNG. Returns the bytes and the page size in PDF points."""
+    with open_pdf(path) as doc:
+        if not 1 <= page <= doc.page_count:
+            raise IndexError(f"page {page} out of 1..{doc.page_count}")
+        p = doc[page - 1]
+        png: bytes = p.get_pixmap(dpi=dpi).tobytes("png")
+        return png, (float(p.rect.width), float(p.rect.height))
