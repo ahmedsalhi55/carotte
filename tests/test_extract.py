@@ -113,6 +113,26 @@ def test_child_env_never_has_api_key() -> None:
     assert "ANTHROPIC_API_KEY" not in env and env["PATH"] == "/bin"
 
 
+def test_child_env_drops_parent_session_vars_but_keeps_user_auth() -> None:
+    env = child_env(
+        {
+            "PATH": "/bin",
+            "CLAUDECODE": "1",
+            "CLAUDE_CODE_SIMPLE": "1",
+            "CLAUDE_CODE_SESSION_ID": "abc",
+            "CLAUDE_AGENT_SDK_VERSION": "x",
+            "CLAUDE_DESKTOP_STARTED_PATH": "/p",
+            "CLAUDE_CODE_OAUTH_TOKEN": "user-token",
+            "CLAUDE_CONFIG_DIR": "/home/u/.claude",
+        }
+    )
+    assert env == {
+        "PATH": "/bin",
+        "CLAUDE_CODE_OAUTH_TOKEN": "user-token",
+        "CLAUDE_CONFIG_DIR": "/home/u/.claude",
+    }
+
+
 def test_ledger_row_has_usage(tmp_path: Path, png: Path) -> None:
     runner = FakeRunner([CompletedRun(0, ok_output(), "")])
     backend(tmp_path, runner).extract_page(PageRequest("GM 1", 2, png, "", "sonnet"))

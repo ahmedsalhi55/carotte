@@ -73,9 +73,31 @@ def subprocess_runner(
     return CompletedRun(p.returncode, p.stdout, p.stderr)
 
 
+_PARENT_SESSION_PREFIXES = (
+    "CLAUDE_CODE_",
+    "CLAUDE_AGENT_SDK_",
+    "CLAUDE_DESKTOP_",
+    "CLAUDE_PREVIEW_",
+)
+_PARENT_SESSION_VARS = frozenset({"CLAUDECODE", "CLAUDE_PID", "CLAUDE_EFFORT"})
+# Legitimate user settings that look like session variables but must be passed through.
+_KEEP = frozenset({"CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR"})
+
+
 def child_env(environ: Mapping[str, str] | None = None) -> dict[str, str]:
-    """Environment for the child: never carries ANTHROPIC_API_KEY."""
-    env = dict(os.environ if environ is None else environ)
+    """Environment for the child `claude -p`.
+
+    - Never carries ANTHROPIC_API_KEY (paid billing).
+    - Drops variables a parent Claude Code session sets (e.g. when the pipeline is
+      launched from inside a coding session). They would change how the child runs and
+      authenticates: CLAUDE_CODE_SIMPLE, for one, is what `--bare` sets.
+    """
+    src = dict(os.environ if environ is None else environ)
+    env = {
+        k: v
+        for k, v in src.items()
+        if k in _KEEP or not (k in _PARENT_SESSION_VARS or k.startswith(_PARENT_SESSION_PREFIXES))
+    }
     env.pop("ANTHROPIC_API_KEY", None)
     return env
 
