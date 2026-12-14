@@ -130,3 +130,8 @@ the 20-question set: hit@1 55.6 % vs 44.4 %, hit@3 83.3 % vs 61.1 %, MRR 0.685 v
 OCR, so lexical matching wins; equal-weight fusion let the weaker ranking pull good results down.
 **BM25 is the default** (`QA_RETRIEVAL=bm25`); embeddings are still built and hybrid can be switched on.
 The set was also used to tune BM25, which favours it; a held-out set could change this.
+
+## ADR-026 Gold given in dollars per ton is kept as printed, never converted
+- **Decision:** an assay whose unit is `$`, "Value" or a dollar amount is stored as printed, with `au_gpt` empty and an `au_dollar_value` warning. Long ounce headers ("ASSAY, OUNCES GOLD PER TON", "ONCES D'OR PAR TONNE") are read by their words as troy ounces per short ton. A header that names two units ("g/t (oz/t)") stays unrecognised for a reviewer.
+- **Alternatives:** convert with an assumed gold price per era.
+- **Why:** pre-1970s Canadian assay sheets often report the gold *value* per ton. Turning it into grams needs the gold price the assayer used, and the report does not always print it. A guessed price would make a fabricated number look exact. Found in the first Phase 3 batch: 59 of about 200 assay rows were in dollars.
