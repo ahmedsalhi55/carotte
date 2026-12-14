@@ -2,6 +2,8 @@
 
 Matching (within the same report number only, so hole names never collide across reports):
   exact_key   separator-free keys equal ('U-B-1-90' vs 'UB-1-90')
+  core_size   the report appended the core size to the number ('E-170 AX' vs 'E-170');
+              AX, BX, EX, NX (and -T), AQ, BQ, NQ, HQ, PQ after a digit, unique candidate
   suffix_key  one key ends with the other, at least 3 characters, unique candidate
               ('10-817-24' vs '817-24': the report prefixed the project number)
 
@@ -17,6 +19,7 @@ SIGÉOM collar coordinates are preferred for matched holes (coords_source='sigeo
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -31,6 +34,7 @@ STAGE = "match"
 LENGTH_TOL_PCT = 1.0
 ANGLE_TOL_DEG = 2.0
 UNIT_PROPOSAL_TOL_PCT = 2.0
+_CORE_SIZE = re.compile(r"^(?P<base>.*\d)(?:[ABEN]XT?|[ABNHP]Q)$")
 
 
 @dataclass
@@ -49,6 +53,11 @@ def pick(key: str, candidates: list[Candidate]) -> tuple[Candidate | None, str]:
         return exact[0], "exact_key"
     if len(exact) > 1:
         return None, "ambiguous"
+    core = _CORE_SIZE.match(key)
+    if core:
+        base = [c for c in candidates if c.hole_key == core["base"]]
+        if len(base) == 1:
+            return base[0], "core_size"
     if len(key) >= 3:
         suffix = [
             c for c in candidates

@@ -96,6 +96,14 @@ def test_pick_exact_suffix_and_ambiguous() -> None:
     assert pick("X12", [_c("AX12"), _c("BX12")])[1] == "ambiguous"
 
 
+def test_pick_strips_core_size_only_without_an_exact_match() -> None:
+    c, method = pick("E170AX", [_c("E170"), _c("E171")])  # printed "E-170 AX": AX is the core size
+    assert method == "core_size" and c is not None and c.hole_key == "E170"
+    assert pick("E170AX", [_c("E170AX"), _c("E170")])[1] == "exact_key"
+    assert pick("BQ", [_c("B")])[1] == "none"  # no digit before the size: not a hole number
+    assert pick("S29NQ", [_c("S28")])[1] == "none"
+
+
 @pytest.mark.parametrize(
     ("max_raw", "sigeom_m", "unit"),
     [

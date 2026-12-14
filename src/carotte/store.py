@@ -199,7 +199,7 @@ create table if not exists hole_matches (
     canonical_uid   varchar,                 -- first extracted hole linked to the same record
     sigeom_id       double,                  -- NUMR_FORG_DIAMN
     sigeom_hole_id  varchar,
-    method          varchar,                 -- exact_key | suffix_key | none
+    method          varchar,                 -- exact_key | core_size | suffix_key | none
     length_sigeom_m double,
     length_diff_pct double,
     azimuth_sigeom  double,
