@@ -22,8 +22,8 @@ keyboard, then exports plain CSV and GeoPackage for modelling software.
   (1 %), azimuth and dip (2°) compared. SIGÉOM collar coordinates are used for matched holes.
 - **Shows the evidence**: in the hole view, clicking a value opens the source page with the row
   outlined.
-- **Reviews and exports**: approve, edit or reject rows (`j`/`k`/`a`/`x`/`e`/`u`). Every action is
-  logged with the original value. Export `collar.csv`, `survey.csv`, `lithology.csv`, `assay.csv`,
+- **Reviews and exports**: approve, edit or reject rows (`j`/`k`/`a`/`x`/`e`/`u`), and add rows the
+  model missed (`n`). Every action is logged with the original value. Export `collar.csv`, `survey.csv`, `lithology.csv`, `assay.csv`,
   `collars.gpkg` and `metadata.json`.
 - **Runs locally**: extraction through Claude Code on a Pro login (`claude -p`) or fully local with a
   vision model in Ollama (no key, no internet). Local telemetry records every run (Operations page).
@@ -76,8 +76,8 @@ Tests and checks: `uv run pytest`, `uv run mypy`, `uv run ruff check src tests`,
 
 ## Limitations
 
-- **Accuracy is not established yet.** Field metrics need the gold set verified by a person, and
-  recall (rows the model missed) cannot be measured until missed rows can be added in review.
+- **Accuracy is not established yet.** Field metrics, including recall (reviewers add the rows the
+  model missed), need the gold set verified by a person.
 - **The existing OCR is poor on tables.** Evidence boxes are found for 78 % of lithology rows but
   only 10 % of assay rows. Those rows show the printed text and the page instead of an outline.
 - **Depth units are often missing** on continuation sheets. They are carried from other pages or
@@ -90,6 +90,9 @@ Tests and checks: `uv run pytest`, `uv run mypy`, `uv run ruff check src tests`,
   the plan is to extract selected holes (ADR-016).
 - **The interface is only partly translated into French** (navigation, actions and panels are;
   some table headers are not yet).
+- **Machine translation of French descriptions** uses a small local model (qwen3:4b): useful as a
+  reading aid, but it sometimes leaves or drops abbreviations ("Su verte" lost "Su"). The original
+  text is always shown and exported as the reference.
 - **Q&A over the reports is not built.**
 
 ## Data and licences

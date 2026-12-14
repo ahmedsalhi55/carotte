@@ -13,7 +13,7 @@ Every number comes from `uv run carotte eval` (written to `eval/results.json`).
 | Interval boundaries within ±0.05 m after unit conversion | human review | needs verification |
 | Assay values exact after normalisation | human review | needs verification |
 | Depth-unit detection | human review (reviewer-set unit vs detected) | needs verification |
-| Row recall | — | **not measurable yet** (missed rows cannot be added in review) |
+| Row recall | human review: rows a reviewer adds with "Add missing row" (`n`) are the missed rows | needs verification |
 | Pages per minute, tokens and API-equivalent cost per page | usage ledger | automatic |
 | Review minutes per hole with the tool, manual entry minutes without | operator's stopwatch | to do |
 
@@ -32,7 +32,7 @@ The gold set is checked in the normal review screen (ADR-021). Nothing separate 
      (write a short note: why), `x` reject if the row is not on the page or is unreadable;
    - check the collar fields (click them to see their source page);
    - if the banner asks, confirm or set the depth unit;
-   - write down any row on the page the model missed (not countable yet; keep a note).
+   - add every row on the page that the model missed: `n` (Add missing row), typed as printed.
 4. When every row of a gold hole has a status, the hole counts as verified. Run `uv run carotte eval`.
 
 **Time estimate.** On the sample, a hole has 20–70 rows over 2–6 pages. At about 5–10 s per row
