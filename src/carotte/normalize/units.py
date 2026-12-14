@@ -70,9 +70,10 @@ def parse_depth_unit(raw: str | None) -> DepthUnit | None:
     if raw is None:
         return None
     s = raw.strip().lower()
-    if s in _FEET or re.search(r"\b(feet|ft|pieds?)\b|\(pi\)", s):
+    # "Footage" (old English logs) and "métrage" (French) name the depth column by its unit.
+    if s in _FEET or re.search(r"\b(feet|ft|pieds?|footage)\b|\(pi\)", s):
         return "ft"
-    if s in _METRES or re.search(r"\b(m[eè]tres?|meters?)\b|\(m\)", s):
+    if s in _METRES or re.search(r"\b(m[eè]tres?|meters?|m[ée]trage)\b|\(m\)", s):
         return "m"
     return None
 
