@@ -32,6 +32,7 @@ from carotte.sources.examine import folder_url
 from carotte.sources.sigeom import ATTRIBUTION, LICENCE
 from carotte.store import connect
 from carotte.telemetry import summary
+from carotte.translate import lookup as lookup_translations
 
 app = FastAPI(
     title="Carotte", version=PIPELINE_VERSION, docs_url="/api/docs", openapi_url="/api/openapi.json"
@@ -247,6 +248,11 @@ def get_hole(hole_uid: str) -> dict[str, Any]:
         for t in interval_tables:
             data = current_rows(con, t, "list_contains(?, hole_uid)", [uids])
             data.sort(key=_depth_order(t))
+            if t == "lithology":
+                tr = lookup_translations(con, [r["description_raw"] for r in data if r["description_raw"]])
+                for r in data:
+                    hit = tr.get(r["description_raw"]) if r["description_raw"] else None
+                    r["description_en"], r["description_en_model"] = hit if hit else (None, None)
             fl = _flags(con, t, [r["row_id"] for r in data])
             for r in data:
                 r["flags"] = fl.get(r["row_id"], [])

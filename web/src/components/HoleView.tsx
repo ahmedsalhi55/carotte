@@ -410,6 +410,12 @@ function LithologyTable({ rows, sel, onSelect }: { rows: LithologyRow[]; sel?: s
               {r.rock_code_raw ? <span className="mr-1.5 font-mono text-[12px] text-ink-2">{r.rock_code_raw}</span> : null}
               {r.description_raw}
               {r.edited_fields.length ? <span className="ml-1 text-[11px] text-slate">(edited)</span> : null}
+              {r.description_en && r.description_en.trim() !== (r.description_raw ?? "").trim() ? (
+                <div className="mt-0.5 text-[12px] text-ink-3" title={`Machine translation by ${r.description_en_model}`}>
+                  <span className="mr-1 rounded-[2px] border border-rule px-1 font-mono text-[10px]">EN · machine</span>
+                  {r.description_en}
+                </div>
+              ) : null}
             </td>
             <td className="num text-ink-3">{r.page}</td>
           </tr>

@@ -24,6 +24,7 @@ from carotte import PIPELINE_VERSION
 from carotte.log import get_logger
 from carotte.review import current_rows
 from carotte.sources.sigeom import ATTRIBUTION, LICENCE
+from carotte.translate import lookup as lookup_translations
 
 log = get_logger(__name__)
 Include = Literal["approved", "all"]
@@ -37,6 +38,7 @@ COLUMNS = {
                "flags"],
     "survey": ["hole_id", "depth_m", "azimuth", "dip", "depth_raw", "dip_raw", *PROVENANCE],
     "lithology": ["hole_id", "from_m", "to_m", "rock_code_raw", "description_raw", "description_en",
+                  "description_en_model",
                   "from_raw", "to_raw", "depth_unit", *PROVENANCE],
     "assay": ["hole_id", "sample_id", "from_m", "to_m", "au_gpt", "below_detection",
               "detection_limit_gpt", "au_value_raw", "au_unit_raw", "from_raw", "to_raw",
@@ -124,6 +126,11 @@ def export_all(
 
     def interval_rows(table: Literal["lithology", "assays", "surveys"]) -> list[dict[str, Any]]:
         rows = current_rows(con, table, where, params)
+        if table == "lithology":
+            tr = lookup_translations(con, [r["description_raw"] for r in rows if r["description_raw"]])
+            for r in rows:
+                hit = tr.get(r["description_raw"]) if r["description_raw"] else None
+                r["description_en"], r["description_en_model"] = hit if hit else (None, None)
         out = []
         for r in rows:
             if not _keep(r, include) or r["hole_uid"] not in hid:
@@ -166,6 +173,8 @@ def export_all(
             "not open-licensed and are not included in this export.",
         },
         "flags": "Codes in the `flags` column; see docs/LEARNING.md for the list.",
+        "translations": "description_en is a machine translation of description_raw by the local model "
+        "named in description_en_model. The original text in description_raw is the reference.",
     }
     (out_dir / "metadata.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
     log.info("export.done", out=str(out_dir), include=include, **counts)

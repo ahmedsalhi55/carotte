@@ -200,6 +200,23 @@ def tiles() -> None:
     typer.echo("done")
 
 
+@app.command()
+def translate(
+    doc: list[str] = DocOpt,
+    limit: int | None = typer.Option(None, "--limit", help="Translate at most N descriptions."),
+) -> None:
+    """Translate French lithology descriptions to English with the local Ollama text model."""
+    from carotte.sources.examine import normalize_doc_id
+    from carotte.translate import OllamaTranslator, translate_missing
+
+    s = get_settings()
+    tr = OllamaTranslator(s.ollama_host, s.ollama_model, s.data_dir / "usage_ledger.csv")
+    with connect(s.data_dir) as con, track(con, "translate", {"doc": doc, "limit": limit}) as run:
+        c = translate_missing(con, tr, [normalize_doc_id(d) for d in doc] or None, limit)
+        run.event("translate", "done", detail=c)
+    typer.echo(" ".join(f"{k}={v}" for k, v in c.items()) + f" (model {s.ollama_model})")
+
+
 @app.command(name="gold-select")
 def gold_select(target: int = typer.Option(30, "--target", help="Number of gold holes (25-40).")) -> None:
     """Choose the gold-set holes (stratified by era and scan quality) for human verification."""

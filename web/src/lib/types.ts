@@ -62,6 +62,7 @@ export interface LithologyRow extends RowBase {
   rock_code_raw: string | null;
   description_raw: string | null;
   description_en: string | null;
+  description_en_model: string | null;
 }
 
 export interface AssayRow extends RowBase {
