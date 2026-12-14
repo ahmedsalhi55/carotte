@@ -88,10 +88,13 @@ def depth_to_m(raw: str | None, unit: DepthUnit | None, lang: Lang = "unknown") 
     return Parsed(round(num.value * factor, 4))
 
 
+_DEPTH_SUFFIX = re.compile(r"\s*(ft\.?|feet\.?|foot\.?|pieds?\.?|pi\.?|m[eè]tres?\.?|m\.?|')\s*$", re.I)
+
+
 def _strip_depth_suffix(raw: str | None) -> str | None:
     if raw is None:
         return None
-    return re.sub(r"\s*(ft\.?|feet|m\.?|'|pi\.?)\s*$", "", raw.strip(), flags=re.I)
+    return _DEPTH_SUFFIX.sub("", raw.strip())
 
 
 # --- gold -------------------------------------------------------------------------------
@@ -188,10 +191,43 @@ _CARDINAL = {
 }
 
 
+_FRACTION = {"½": ".5", "¼": ".25", "¾": ".75"}
+_WORD_BEARING = re.compile(r"^(NORTH|SOUTH|NORD|SUD)\s*(\d+(?:[.,]\d+)?)\s*°?\s*(EAST|WEST|EST|OUEST)$")
+_CORRECTED = re.compile(r"\s*\b(CORR\.?|CORRECTED|CORRIG[ÉE]E?)\s*$", re.I)
+
+
+def _clean_angle(raw: str) -> tuple[str, list[str]]:
+    """Normalise how old logs print angles, without changing their value.
+
+    '48½°' -> '48.5°'; '9° 1/2' -> '9.5°'; '45 degrees' -> '45°'; 'South 42° West' -> 'S42°W';
+    'Astr. North' (astronomic, i.e. true) -> 'NORTH'; '60° Corr' (a corrected reading) -> '60°'.
+    Magnetic bearings ('Mag.') are left alone: they need a declination, so they stay unparsed.
+    """
+    notes: list[str] = []
+    s = raw.strip()
+    for k, v in _FRACTION.items():
+        s = re.sub(rf"(\d)\s*{k}", rf"\g<1>{v}", s)
+    s = re.sub(
+        r"(\d+)\s*([°º])?\s*([1-3])/([24])\b",
+        lambda m: f"{int(m[1]) + int(m[3]) / int(m[4]):g}{m[2] or ''}",
+        s,
+    )
+    s = re.sub(r"\s*\b(degrees?|deg\.?|degr[ée]s?)\b\.?", "°", s, flags=re.I)
+    if _CORRECTED.search(s):
+        s = _CORRECTED.sub("", s)
+        notes.append("printed as a corrected reading")
+    s = re.sub(r"^\s*(astr\.?|astronomic(al)?|true)\s+", "", s, flags=re.I)
+    m = _WORD_BEARING.match(s.upper())
+    if m:
+        s = f"{m[1][0]}{m[2]}°{'W' if m[3] in ('WEST', 'OUEST') else 'E'}"
+    return s, notes
+
+
 def parse_azimuth(raw: str | None, lang: Lang = "unknown") -> Parsed:
-    """'180', '360' (north, returned as 0), 'N45E', 'S30W', 'N 20° O', 'North'."""
+    """'180', '360' (north, returned as 0), 'N45E', 'S30W', 'N 20° O', 'North', 'South 42° West'."""
     if raw is None:
         return Parsed(None, ["missing"])
+    raw, _ = _clean_angle(raw)
     s = raw.strip().upper().replace("°", "° ").strip()
     if s.rstrip("° ") in _CARDINAL:
         return Parsed(_CARDINAL[s.rstrip("° ")])
@@ -214,12 +250,15 @@ def parse_azimuth(raw: str | None, lang: Lang = "unknown") -> Parsed:
 def parse_dip(raw: str | None, lang: Lang = "unknown") -> Parsed:
     """Return dip with downward = negative. A positive printed dip is assumed downward
     (surface holes) and flagged, because underground holes can point up."""
+    notes: list[str] = []
+    if raw is not None:
+        raw, notes = _clean_angle(raw)
     num = parse_number(raw, lang)
     if num.value is None:
         return num
     if num.value > 0:
-        return Parsed(-num.value, ["dip_sign_assumed: printed positive, stored as downward"])
-    return num
+        return Parsed(-num.value, ["dip_sign_assumed: printed positive, stored as downward", *notes])
+    return Parsed(num.value, notes)
 
 
 def azimuth_difference(a: float, b: float) -> float:

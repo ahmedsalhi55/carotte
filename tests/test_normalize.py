@@ -248,3 +248,39 @@ def test_dollar_values_are_never_converted(value: str, unit: str | None) -> None
     g = normalize_gold(value, unit)
     assert g.au_gpt is None and not g.below_detection
     assert "dollar value" in g.reasons[0]
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("S 9° 1/2 W", 189.5),
+        ("South 42° West", 222.0),
+        ("Nord 20° Ouest", 340.0),
+        ("Astr. South", 180.0),
+        ("Astr. North", 0.0),
+    ],
+)
+def test_azimuth_forms_seen_in_old_logs(raw: str, expected: float) -> None:
+    assert parse_azimuth(raw).value == pytest.approx(expected)
+
+
+def test_magnetic_bearing_is_not_parsed() -> None:
+    # needs the magnetic declination of the day: a reviewer decides
+    assert parse_azimuth("Mag. North").value is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("45 degrees", -45.0), ("48½°", -48.5), ("45 degrés", -45.0), ("60° Corr", -60.0), ("-47", -47.0)],
+)
+def test_dip_forms_seen_in_old_logs(raw: str, expected: float) -> None:
+    assert parse_dip(raw).value == pytest.approx(expected)
+
+
+def test_corrected_dip_reading_is_noted() -> None:
+    assert "printed as a corrected reading" in parse_dip("63° Corr").reasons
+
+
+@pytest.mark.parametrize(("raw", "expected"), [("953 feet.", 290.4744), ("230 pieds", 70.104)])
+def test_depth_suffix_words(raw: str, expected: float) -> None:
+    assert depth_to_m(raw, "ft").value == pytest.approx(expected)
