@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 
 from carotte import PIPELINE_VERSION, aoi
 from carotte.config import Settings, get_settings
+from carotte.manual import add_row, manual_rows
 from carotte.pdf import render_page_png
 from carotte.review import EDITABLE, ReviewError, current_rows, edit_value, set_status
 from carotte.sources.examine import folder_url
@@ -43,17 +44,36 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
-_write_lock = threading.Lock()
+_write_lock = threading.RLock()  # re-entrant: write endpoints call db(), which may init the schema
 
 
 def settings() -> Settings:
     return get_settings()
 
 
+_schema_ready: set[str] = set()
+
+
+def _ensure_schema() -> None:
+    """Create/migrate the schema once per data directory, under the write lock."""
+    key = str(settings().data_dir)
+    if key in _schema_ready:
+        return
+    with _write_lock:
+        if key in _schema_ready:
+            return
+        try:
+            connect(settings().data_dir).close()
+        except duckdb.IOException as exc:
+            raise HTTPException(503, "Database busy: a pipeline run is writing. Retry in a moment.") from exc
+        _schema_ready.add(key)
+
+
 @contextmanager
 def db() -> Iterator[duckdb.DuckDBPyConnection]:
+    _ensure_schema()
     try:
-        con = connect(settings().data_dir)
+        con = connect(settings().data_dir, init=False)
     except duckdb.IOException as exc:
         raise HTTPException(503, "Database busy: a pipeline run is writing. Retry in a moment.") from exc
     try:
@@ -256,6 +276,14 @@ def get_hole(hole_uid: str) -> dict[str, Any]:
             fl = _flags(con, t, [r["row_id"] for r in data])
             for r in data:
                 r["flags"] = fl.get(r["row_id"], [])
+            if t in ("lithology", "assays"):
+                for r in manual_rows(con, t, uids):  # rows a reviewer added (missed by the model)
+                    r["flags"] = [
+                        {"stage": "review", "code": "added_by_reviewer", "severity": "info",
+                         "message": f"Added by {r['added_by']}: the model missed this row."}
+                    ]  # fmt: skip
+                    data.append(r)
+                data.sort(key=_depth_order(t))
             tables[t] = data
         h["flags"] = _flags(con, "holes", uids).get(hole_uid, []) + [
             f for u in uids[1:] for f in _flags(con, "holes", [u]).get(u, [])
@@ -429,6 +457,34 @@ def review_unit(body: UnitIn) -> dict[str, Any]:
         validate_document(con, body.doc_id)
         match_document(con, body.doc_id)
     return {"ok": True}
+
+
+class AddRowIn(BaseModel):
+    table: Literal["lithology", "assays"]
+    hole_uid: str
+    page: int = Field(ge=1)
+    from_raw: str | None = None
+    to_raw: str | None = None
+    description_raw: str | None = None
+    sample_id: str | None = None
+    au_value_raw: str | None = None
+    au_unit_raw: str | None = None
+    reviewer: str = Field(min_length=1, max_length=80)
+    note: str | None = None
+
+
+@app.post("/api/review/add-row")
+def review_add_row(body: AddRowIn) -> dict[str, Any]:
+    """A row the model missed, typed by a reviewer from the page (counts against recall)."""
+    with _write_lock, db() as con:
+        try:
+            rid = add_row(
+                con, body.table, body.hole_uid, body.page, body.reviewer, body.from_raw, body.to_raw,
+                body.description_raw, body.sample_id, body.au_value_raw, body.au_unit_raw, body.note,
+            )  # fmt: skip
+        except ReviewError as exc:
+            raise HTTPException(400, str(exc)) from exc
+    return {"ok": True, "row_id": rid}
 
 
 @app.get("/api/review/log")

@@ -112,3 +112,24 @@ def test_export_zip(client: TestClient) -> None:
 def test_operations(client: TestClient) -> None:
     ops = client.get("/api/operations").json()
     assert ops["summary"]["holes"] == 1 and ops["usage"] == []
+
+
+def test_add_missing_row(client: TestClient) -> None:
+    uid = client.get("/api/holes").json()[0]["hole_uid"]
+    r = client.post(
+        "/api/review/add-row",
+        json={"table": "lithology", "hole_uid": uid, "page": 1, "from_raw": "60.0", "to_raw": "62.5",
+              "description_raw": "Quartz vein", "reviewer": "ahmed", "note": "missed by the model"},
+    )  # fmt: skip
+    assert r.status_code == 200
+    rows = client.get(f"/api/holes/{uid}").json()["lithology"]
+    added = [x for x in rows if x["method"] == "manual"]
+    assert len(added) == 1 and added[0]["from_m"] == pytest.approx(18.288)  # 60 ft
+    assert added[0]["flags"][0]["code"] == "added_by_reviewer"
+    zipped = zipfile.ZipFile(io.BytesIO(client.post("/api/export?include=all").content))
+    lith = next(n for n in zipped.namelist() if n.endswith("lithology.csv"))
+    assert "Quartz vein" in zipped.read(lith).decode()
+    bad = client.post(
+        "/api/review/add-row", json={"table": "lithology", "hole_uid": "nope", "page": 1, "reviewer": "a"}
+    )
+    assert bad.status_code == 400

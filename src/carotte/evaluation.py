@@ -7,8 +7,8 @@ Ground truth comes from human review (hard stop (d): only the operator verifies)
   log keeps both values); rejected row = the machine invented or misread a whole row.
 Until every gold hole is verified, all field metrics are labelled "provisional".
 
-Not measurable yet, and reported as such: recall of interval rows (needs a way to add a row
-the model missed). Nothing here is estimated or rounded up.
+Recall counts rows a reviewer added with "Add missing row" as missed rows. Nothing here is
+estimated or rounded up.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from typing import Any
 import duckdb
 
 from carotte import PIPELINE_VERSION
+from carotte.manual import missed_count
 
 INTERVAL_TOL_M = 0.05
 SAMPLE_LIST = Path("sample_data/recon_sample.csv")
@@ -56,11 +57,10 @@ def _doc_info() -> dict[str, dict[str, str]]:
 
 
 def ensure_tables(con: duckdb.DuckDBPyConnection) -> None:
-    con.execute(
-        """create table if not exists gold_holes (
-               hole_uid varchar primary key, era varchar, scan_quality varchar, language varchar,
-               selected_at timestamptz, note varchar)"""
-    )
+    """Kept for callers; the tables are created by carotte.store.init_schema."""
+    from carotte.store import init_schema
+
+    init_schema(con)
 
 
 def select_gold(con: duckdb.DuckDBPyConnection, per_stratum: int = 4, target: int = 30) -> list[str]:
@@ -120,7 +120,9 @@ def _edits(con: duckdb.DuckDBPyConnection) -> dict[tuple[str, str], tuple[str | 
 
 
 def field_metrics(
-    rows: list[dict[str, Any]], edits: dict[tuple[str, str], tuple[str | None, str | None]]
+    rows: list[dict[str, Any]],
+    edits: dict[tuple[str, str], tuple[str | None, str | None]],
+    missed: int | None = None,
 ) -> list[Metric]:
     reviewed = [r for r in rows if r["status"] is not None]
     kept = [r for r in reviewed if r["status"] != "rejected"]
@@ -131,7 +133,12 @@ def field_metrics(
             len(reviewed),
             note="kept = approved or corrected; rejected = misread or invented row",
         ),
-        Metric("Row recall", None, 0, note="not measurable yet: missed rows cannot be added in review"),
+        Metric(
+            "Row recall (rows found / rows on the page)",
+            _pct(len(kept), len(kept) + missed) if missed is not None else None,
+            len(kept) + (missed or 0),
+            note="missed rows = rows a reviewer added with 'Add missing row'",
+        ),
     ]
 
     def boundary_ok(r: dict[str, Any], field: str) -> bool:
@@ -204,7 +211,7 @@ def evaluate(
         """select h.depth_unit, u.unit from holes h join unit_overrides u
              on u.doc_id = h.doc_id and u.hole_key = h.hole_key and u.source = 'reviewer'"""
     ).fetchall()
-    fields = field_metrics([r for h in verified for r in by_hole[h]], edits)
+    fields = field_metrics([r for h in verified for r in by_hole[h]], edits, missed_count(con, verified))
     fields.append(
         Metric(
             "Depth-unit detection (holes a reviewer checked)",
@@ -214,12 +221,18 @@ def evaluate(
         )
     )
     by_era = {
-        era: field_metrics([r for h in verified if by_hole[h][0]["era"] == era for r in by_hole[h]], edits)
+        era: field_metrics(
+            [r for h in verified if by_hole[h][0]["era"] == era for r in by_hole[h]],
+            edits,
+            missed_count(con, [h for h in verified if by_hole[h][0]["era"] == era]),
+        )
         for era in sorted({by_hole[h][0]["era"] for h in verified})
     }
     by_quality = {
         f"scan quality {q}": field_metrics(
-            [r for h in verified if by_hole[h][0]["scan_quality"] == q for r in by_hole[h]], edits
+            [r for h in verified if by_hole[h][0]["scan_quality"] == q for r in by_hole[h]],
+            edits,
+            missed_count(con, [h for h in verified if by_hole[h][0]["scan_quality"] == q]),
         )
         for q in sorted({by_hole[h][0]["scan_quality"] for h in verified})
     }

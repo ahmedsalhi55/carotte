@@ -246,6 +246,52 @@ create table if not exists sigeom_holes (
     comment         varchar
 );
 
+-- Rows a reviewer added because the model missed them (carotte/manual.py).
+create table if not exists manual_rows (
+    row_id          varchar primary key,
+    row_table       varchar not null,        -- lithology | assays
+    hole_uid        varchar not null,
+    doc_id          varchar not null,
+    page            integer not null,
+    from_raw        varchar,
+    to_raw          varchar,
+    depth_unit      varchar,
+    from_m          double,
+    to_m            double,
+    description_raw varchar,
+    sample_id       varchar,
+    au_value_raw    varchar,
+    au_unit_raw     varchar,
+    au_gpt          double,
+    below_detection boolean,
+    detection_limit_gpt double,
+    evidence_text   varchar,
+    added_by        varchar not null,
+    added_at        timestamptz not null,
+    note            varchar
+);
+
+-- Machine translations of descriptions, cached by source text and model (carotte/translate.py).
+create table if not exists translations (
+    source_hash varchar not null,
+    target_lang varchar not null,
+    model       varchar not null,
+    source_text varchar,
+    translated  varchar,
+    created_at  timestamptz,
+    primary key (source_hash, target_lang, model)
+);
+
+-- Gold-set holes for evaluation (carotte/evaluation.py).
+create table if not exists gold_holes (
+    hole_uid     varchar primary key,
+    era          varchar,
+    scan_quality varchar,
+    language     varchar,
+    selected_at  timestamptz,
+    note         varchar
+);
+
 -- Human review. Never touched by pipeline re-runs.
 create table if not exists reviews (
     row_table       varchar not null,
@@ -325,9 +371,11 @@ def init_schema(con: duckdb.DuckDBPyConnection) -> None:
     migrate(con)
 
 
-def connect(data_dir: Path, read_only: bool = False) -> duckdb.DuckDBPyConnection:
+def connect(data_dir: Path, read_only: bool = False, init: bool = True) -> duckdb.DuckDBPyConnection:
+    """Open the store. `init=False` skips schema creation (the API initialises once at startup:
+    concurrent `create table if not exists` on a missing table conflicts in DuckDB)."""
     data_dir.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(data_dir / "carotte.duckdb"), read_only=read_only)
-    if not read_only:
+    if init and not read_only:
         init_schema(con)
     return con

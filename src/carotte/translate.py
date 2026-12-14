@@ -31,18 +31,6 @@ SYSTEM = (
     "Do not add or explain anything. Output only the English translation."
 )
 
-SCHEMA = """
-create table if not exists translations (
-    source_hash varchar not null,
-    target_lang varchar not null,
-    model       varchar not null,
-    source_text varchar,
-    translated  varchar,
-    created_at  timestamptz,
-    primary key (source_hash, target_lang, model)
-);
-"""
-
 
 def text_hash(text: str) -> str:
     return hashlib.sha256(text.strip().encode()).hexdigest()[:24]
@@ -112,7 +100,6 @@ def translate_missing(
     con: duckdb.DuckDBPyConnection, translator: OllamaTranslator, doc_ids: list[str] | None = None,
     limit: int | None = None,
 ) -> dict[str, int]:  # fmt: skip
-    con.execute(SCHEMA)
     done = {
         str(r[0])
         for r in con.execute(
@@ -143,7 +130,6 @@ def translate_missing(
 
 def lookup(con: duckdb.DuckDBPyConnection, texts: list[str]) -> dict[str, tuple[str, str]]:
     """source text -> (English translation, model). Latest model wins if several exist."""
-    con.execute(SCHEMA)
     hashes = {text_hash(t): t for t in texts if t and t.strip()}
     if not hashes:
         return {}

@@ -34,7 +34,7 @@ def test_field_metrics_from_reviews() -> None:
     }
     m = {x.name: x for x in field_metrics(rows, edits)}
     assert m["Row precision (rows a reviewer kept)"].value == round(100 * 5 / 6, 1)
-    assert m["Row recall"].value is None  # not measurable yet, and said so
+    assert m["Row recall (rows found / rows on the page)"].value is None  # missed count not given
     interval = m["Interval boundaries within ±0.05 m"]
     assert (interval.value, interval.n) == (80.0, 5)
     assay = m["Assay values exact after normalisation"]
@@ -50,3 +50,14 @@ def test_era_bins() -> None:
     assert [era_of(y) for y in (1937, 1960, 1989, 1990, None)] == [
         "pre-1960", "1960-1989", "1960-1989", "1990+", "unknown",
     ]  # fmt: skip
+
+
+def test_recall_counts_rows_added_by_reviewers() -> None:
+    rows = [
+        _row("l1", "lithology", "approved"),
+        _row("l2", "lithology", "approved"),
+        _row("l3", "lithology", "edited"),
+    ]
+    m = {x.name: x for x in field_metrics(rows, {}, missed=1)}
+    recall = m["Row recall (rows found / rows on the page)"]
+    assert (recall.value, recall.n) == (75.0, 4)

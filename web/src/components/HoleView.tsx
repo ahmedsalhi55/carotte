@@ -23,6 +23,7 @@ export function HoleView({ uid }: { uid: string }) {
   const [sel, setSel] = useState<Selection>(null);
   const [page, setPage] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const { reviewer, setReviewer } = useReviewer();
@@ -101,6 +102,7 @@ export function HoleView({ uid }: { uid: string }) {
       else if (e.key === "x") void act("rejected");
       else if (e.key === "u") void act("unreviewed");
       else if (e.key === "e") setEditing(true);
+      else if (e.key === "n" && tab !== "surveys") setAdding(true);
       else if (e.key === "1") setTab("lithology");
       else if (e.key === "2") setTab("assays");
       else if (e.key === "3") setTab("surveys");
@@ -209,6 +211,9 @@ export function HoleView({ uid }: { uid: string }) {
                 <ToolButton onClick={() => act("unreviewed")} disabled={busy} k="u">
                   {t("review.undo")}
                 </ToolButton>
+                <ToolButton onClick={() => setAdding(true)} disabled={busy || tab === "surveys"} k="n">
+                  Add missing row
+                </ToolButton>
               </div>
             </div>
             {msg ? <div className="bg-amber-soft px-4 py-1.5 text-[12.5px] text-amber">{msg}</div> : null}
@@ -227,6 +232,20 @@ export function HoleView({ uid }: { uid: string }) {
               />
             ) : null}
 
+            {adding && tab !== "surveys" ? (
+              <AddRowPanel
+                table={tab}
+                holeUid={h.hole_uid}
+                page={page ?? h.pages[0] ?? 1}
+                unit={h.depth_unit}
+                reviewer={reviewer}
+                onClose={() => setAdding(false)}
+                onSaved={() => {
+                  setAdding(false);
+                  reload();
+                }}
+              />
+            ) : null}
             <div className="min-h-0 flex-1 overflow-auto">
               {tab === "lithology" ? (
                 <LithologyTable rows={data.lithology} sel={sel?.rowId} onSelect={(id) => select("lithology", id)} />
@@ -357,7 +376,7 @@ function Collar({ detail, onField }: { detail: HoleDetail; onField: (field: stri
     );
   };
   return (
-    <div className="grid grid-cols-3 gap-x-4 gap-y-2.5 bg-panel px-4 py-3 lg:grid-cols-6">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-x-4 gap-y-2.5 bg-panel px-4 py-3">
       {cell(
         "Easting / Northing",
         h.easting != null ? `${num(h.easting, 0)} / ${num(h.northing, 0)}` : (h.easting_raw ?? "—"),
@@ -551,6 +570,66 @@ function EditPanel({
       <button onClick={onClose} className="rounded-[3px] border border-rule px-3 py-1">Cancel</button>
       <div className="basis-full text-[11.5px] text-ink-3">
         The original value stays in the database and in the edit log; exports use the corrected value.
+      </div>
+      {err ? <div className="basis-full text-brick">{err}</div> : null}
+    </div>
+  );
+}
+
+function AddRowPanel({
+  table, holeUid, page, unit, reviewer, onClose, onSaved,
+}: {
+  table: "lithology" | "assays"; holeUid: string; page: number; unit: string | null; reviewer: string;
+  onClose: () => void; onSaved: () => void;
+}) {
+  const [f, setF] = useState({ from_raw: "", to_raw: "", description_raw: "", sample_id: "", au_value_raw: "", au_unit_raw: "", note: "" });
+  const [pg, setPg] = useState(String(page));
+  const [err, setErr] = useState<string | null>(null);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const save = async () => {
+    if (!reviewer) return setErr("Enter your reviewer name first.");
+    const blank = (v: string) => (v.trim() === "" ? null : v.trim());
+    try {
+      await postJson("/api/review/add-row", {
+        table, hole_uid: holeUid, page: Number(pg), reviewer, from_raw: blank(f.from_raw), to_raw: blank(f.to_raw),
+        description_raw: table === "lithology" ? blank(f.description_raw) : null,
+        sample_id: table === "assays" ? blank(f.sample_id) : null,
+        au_value_raw: table === "assays" ? blank(f.au_value_raw) : null,
+        au_unit_raw: table === "assays" ? blank(f.au_unit_raw) : null,
+        note: blank(f.note),
+      });
+      onSaved();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+  const input = (label: string, k: keyof typeof f, w = "w-24") => (
+    <label className="flex flex-col gap-0.5">
+      <span className="text-ink-3">{label}</span>
+      <input value={f[k]} onChange={set(k)} className={`num ${w} rounded-[3px] border border-rule bg-panel px-2 py-1`} />
+    </label>
+  );
+  return (
+    <div className="flex flex-wrap items-end gap-2 border-b border-rule bg-quartz px-4 py-2.5 text-[12.5px]">
+      <label className="flex flex-col gap-0.5">
+        <span className="text-ink-3">Page</span>
+        <input value={pg} onChange={(e) => setPg(e.target.value)} className="num w-14 rounded-[3px] border border-rule bg-panel px-2 py-1" />
+      </label>
+      {input(`From (as printed${unit ? `, ${unit}` : ""})`, "from_raw")}
+      {input("To", "to_raw")}
+      {table === "lithology" ? input("Description (original language)", "description_raw", "w-72") : (
+        <>
+          {input("Sample", "sample_id")}
+          {input("Au as printed", "au_value_raw")}
+          {input("Au unit", "au_unit_raw")}
+        </>
+      )}
+      {input("Note", "note", "w-40")}
+      <button onClick={save} className="rounded-[3px] bg-ink px-3 py-1 text-paper">Add</button>
+      <button onClick={onClose} className="rounded-[3px] border border-rule px-3 py-1">Cancel</button>
+      <div className="basis-full text-[11.5px] text-ink-3">
+        A row the model missed, typed from the page. It is kept apart from the model&apos;s rows, marked as added by you,
+        and counted as a missed row when recall is measured.
       </div>
       {err ? <div className="basis-full text-brick">{err}</div> : null}
     </div>

@@ -22,6 +22,7 @@ import duckdb
 
 from carotte import PIPELINE_VERSION
 from carotte.log import get_logger
+from carotte.manual import manual_rows
 from carotte.review import current_rows
 from carotte.sources.sigeom import ATTRIBUTION, LICENCE
 from carotte.translate import lookup as lookup_translations
@@ -131,6 +132,8 @@ def export_all(
             for r in rows:
                 hit = tr.get(r["description_raw"]) if r["description_raw"] else None
                 r["description_en"], r["description_en_model"] = hit if hit else (None, None)
+        if table in ("lithology", "assays"):
+            rows += manual_rows(con, table, list(hid))  # rows a reviewer added
         out = []
         for r in rows:
             if not _keep(r, include) or r["hole_uid"] not in hid:
