@@ -10,7 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import type { QueueItem } from "@/lib/types";
 
 export default function ReviewPage() {
-  const { t } = useI18n();
+  const { t, h } = useI18n();
   const { data, error, loading } = useApi<QueueItem[]>("/api/review/queue");
   const [code, setCode] = useState<string>("");
   const codes = useMemo(() => {
@@ -58,11 +58,11 @@ export default function ReviewPage() {
             <table className="data">
               <thead>
                 <tr>
-                  <th>Flag</th>
-                  <th>Report</th>
-                  <th>p.</th>
-                  <th>Row as printed</th>
-                  <th>Why</th>
+                  <th>{h("Flag")}</th>
+                  <th>{h("Report")}</th>
+                  <th>{h("p.")}</th>
+                  <th>{h("Row as printed")}</th>
+                  <th>{h("Why")}</th>
                 </tr>
               </thead>
               <tbody>

@@ -33,7 +33,7 @@ const STATUS: Record<string, string> = {
 };
 
 export default function OperationsPage() {
-  const { t } = useI18n();
+  const { t, h } = useI18n();
   const { data, error, loading, reload } = useApi<Ops>("/api/operations");
   const s = data?.summary;
   return (
@@ -77,14 +77,14 @@ export default function OperationsPage() {
               <table className="data">
                 <thead>
                   <tr>
-                    <th>Backend</th>
-                    <th>Model</th>
-                    <th className="text-right">Calls</th>
-                    <th className="text-right">Failed</th>
-                    <th className="text-right">Input tokens</th>
-                    <th className="text-right">Output tokens</th>
-                    <th className="text-right">Avg s / page</th>
-                    <th className="text-right">API-equivalent (estimate)</th>
+                    <th>{h("Backend")}</th>
+                    <th>{h("Model")}</th>
+                    <th className="text-right">{h("Calls")}</th>
+                    <th className="text-right">{h("Failed")}</th>
+                    <th className="text-right">{h("Input tokens")}</th>
+                    <th className="text-right">{h("Output tokens")}</th>
+                    <th className="text-right">{h("Avg s / page")}</th>
+                    <th className="text-right">{h("API-equivalent (estimate)")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -119,11 +119,11 @@ export default function OperationsPage() {
                 <table className="data">
                   <thead>
                     <tr>
-                      <th>Stage</th>
-                      <th className="text-right">Documents</th>
-                      <th className="text-right">Errors</th>
-                      <th className="text-right">Avg ms / doc</th>
-                      <th className="text-right">Total s</th>
+                      <th>{h("Stage")}</th>
+                      <th className="text-right">{h("Documents")}</th>
+                      <th className="text-right">{h("Errors")}</th>
+                      <th className="text-right">{h("Avg ms / doc")}</th>
+                      <th className="text-right">{h("Total s")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -146,10 +146,10 @@ export default function OperationsPage() {
                 <table className="data">
                   <thead>
                     <tr>
-                      <th>Command</th>
-                      <th>Started</th>
-                      <th className="text-right">Seconds</th>
-                      <th>Status</th>
+                      <th>{h("Command")}</th>
+                      <th>{h("Started")}</th>
+                      <th className="text-right">{h("Seconds")}</th>
+                      <th>{h("Status")}</th>
                     </tr>
                   </thead>
                   <tbody>

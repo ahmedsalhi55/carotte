@@ -16,7 +16,7 @@ interface Doc {
 }
 
 export default function DocumentsPage() {
-  const { t } = useI18n();
+  const { t, h } = useI18n();
   const { data, error, loading } = useApi<Doc[]>("/api/documents");
   return (
     <div>
@@ -31,13 +31,13 @@ export default function DocumentsPage() {
             <table className="data">
               <thead>
                 <tr>
-                  <th>Report</th>
-                  <th className="text-right">Pages</th>
-                  <th className="text-right">Tables / logs (triage)</th>
-                  <th className="text-right">Pages extracted</th>
-                  <th className="text-right">Holes</th>
-                  <th>Status</th>
-                  <th>Source</th>
+                  <th>{h("Report")}</th>
+                  <th className="text-right">{h("Pages")}</th>
+                  <th className="text-right">{h("Tables / logs (triage)")}</th>
+                  <th className="text-right">{h("Pages extracted")}</th>
+                  <th className="text-right">{h("Holes")}</th>
+                  <th>{h("Status")}</th>
+                  <th>{h("Source")}</th>
                 </tr>
               </thead>
               <tbody>

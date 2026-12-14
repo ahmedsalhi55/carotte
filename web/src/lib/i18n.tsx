@@ -160,15 +160,53 @@ const STRINGS = {
   },
 } as const;
 
+const HEADERS_FR: Record<string, string> = {
+  "Backend": "Moteur",
+  "API-equivalent (estimate)": "Équivalent API (estimation)",
+  "Avg ms / doc": "ms moy. / doc",
+  "Avg s / page": "s moy. / page",
+  "Calls": "Appels",
+  "Documents": "Documents",
+  "Errors": "Erreurs",
+  "Failed": "Échecs",
+  "Holes": "Sondages",
+  "Input tokens": "Jetons en entrée",
+  "n": "n",
+  "Output tokens": "Jetons en sortie",
+  "Pages extracted": "Pages extraites",
+  "Pages": "Pages",
+  "Seconds": "Secondes",
+  "Tables / logs (triage)": "Tableaux / journaux (tri)",
+  "Total s": "Total s",
+  "Value": "Valeur",
+  "Command": "Commande",
+  "Contents": "Contenu",
+  "File": "Fichier",
+  "Flag": "Signalement",
+  "Metric": "Mesure",
+  "Model": "Modèle",
+  "Note": "Note",
+  "p.": "p.",
+  "Report": "Rapport",
+  "Row as printed": "Ligne telle qu'imprimée",
+  "Source": "Source",
+  "Stage": "Étape",
+  "Started": "Début",
+  "Status": "Statut",
+  "Why": "Motif",
+};
+
 export type StringKey = keyof (typeof STRINGS)["en"];
 
 interface Ctx {
   lang: Lang;
   setLang: (l: Lang) => void;
   t: (k: StringKey) => string;
+  /** A table header: its French label when French is selected, else the English text. */
+  h: (label: string) => string;
 }
 
-const I18n = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (k) => STRINGS.en[k] });
+const I18n = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (k) => STRINGS.en[k], h: (l) => l });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [stored, setStored] = useStored("carotte.lang", "en");
@@ -178,7 +216,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang]);
   const setLang = useCallback((l: Lang) => setStored(l), [setStored]);
   const t = useCallback((k: StringKey) => STRINGS[lang][k], [lang]);
-  return <I18n.Provider value={{ lang, setLang, t }}>{children}</I18n.Provider>;
+  const h = useCallback((label: string) => (lang === "fr" ? (HEADERS_FR[label] ?? label) : label), [lang]);
+  return <I18n.Provider value={{ lang, setLang, t, h }}>{children}</I18n.Provider>;
 }
 
 export function useI18n() {

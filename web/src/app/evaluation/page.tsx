@@ -65,6 +65,7 @@ export default function EvaluationPage() {
 }
 
 function MetricTable({ title, rows }: { title: string; rows: Metric[] }) {
+  const { h } = useI18n();
   if (!rows.length) return null;
   return (
     <section>
@@ -73,10 +74,10 @@ function MetricTable({ title, rows }: { title: string; rows: Metric[] }) {
         <table className="data">
           <thead>
             <tr>
-              <th>Metric</th>
-              <th className="text-right">Value</th>
-              <th className="text-right">n</th>
-              <th>Note</th>
+              <th>{h("Metric")}</th>
+              <th className="text-right">{h("Value")}</th>
+              <th className="text-right">{h("n")}</th>
+              <th>{h("Note")}</th>
             </tr>
           </thead>
           <tbody>

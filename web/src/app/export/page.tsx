@@ -16,7 +16,7 @@ const FILES: [string, string][] = [
 ];
 
 export default function ExportPage() {
-  const { t } = useI18n();
+  const { t, h } = useI18n();
   const [include, setInclude] = useState<"approved" | "all">("all");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -81,8 +81,8 @@ export default function ExportPage() {
           <table className="data">
             <thead>
               <tr>
-                <th>File</th>
-                <th>Contents</th>
+                <th>{h("File")}</th>
+                <th>{h("Contents")}</th>
               </tr>
             </thead>
             <tbody>
