@@ -69,6 +69,30 @@ page so anyone can check it on the official copy.
    and none low-confidence on a handwritten microfilm sheet. That may be justified or not; only the
    gold-set review can say.
 
+### What the first scale-up batch found (Phase 3, 2026-12-14)
+
+The first 40 pages from the 28-report set (1930s–1980s) were run through the parsers *before*
+normalising, to find printed forms the code did not read yet. Each fix has a unit test.
+
+| Printed form | Where | Before | Fix |
+|---|---|---|---|
+| Half feet `28½`, `28 1/2`; feet and inches `92'2"` | 90 of 847 depth values | left empty | read exactly (92'2" = 92.1667 ft); feet-and-inches on a metre page is refused |
+| Gold as a dollar value per ton (`$` column) | 49 of 129 gold values | "unknown unit" | kept as printed, `au_dollar_value` warning, never converted (ADR-026) |
+| `ASSAY, OUNCES GOLD PER TON (ONCES D'OR PAR TONNE)` | several headers | unknown unit | read by its words as oz per short ton; a header naming two units stays unknown |
+| `Nil.`, `Trace.` (with a full stop) | gold | not below detection | below detection |
+| `FOOTAGE` header | depth unit | no unit | feet (`Métrage` gives metres) |
+| `45 degrees`, `48½°`, `60° Corr`, `S 9° 1/2 W`, `South 42° West`, `Astr. North` | collars, surveys | unparsed | read; `Mag.` bearings stay unparsed (they need a declination) |
+| `E-170 AX` (number plus core size) | hole numbers | no SIGÉOM match | matched to `E-170` when unique (`core_size`) |
+
+After the fixes all 847 depth values parse. Of the 129 gold values, 69 are below detection, 49 are
+dollar values, 10 convert to g/t and 1 has no unit. **Old Val-d'Or reports mostly give gold as a
+dollar value**: turning those into grams needs the gold price the assayer used, which a reviewer
+would have to confirm per report. That is the next feature, following the depth-unit pattern.
+
+One honest oddity: GM 13858 p. 3 has "d'eau" handwritten as the hole number (probably a water-well
+hole). The model transcribed it and wrote in its notes that it was unsure. It stays unmatched and
+goes to review.
+
 ## 4. Q&A evaluation
 
 `uv run carotte qa-eval` runs the 20 questions of `eval/qa_testset.json` (12 English, 8 French; two have
