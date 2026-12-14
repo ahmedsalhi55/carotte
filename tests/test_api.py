@@ -133,3 +133,49 @@ def test_add_missing_row(client: TestClient) -> None:
         "/api/review/add-row", json={"table": "lithology", "hole_uid": "nope", "page": 1, "reviewer": "a"}
     )
     assert bad.status_code == 400
+
+
+def test_gold_price_converts_dollar_assays(client: TestClient) -> None:
+    with connect(api.settings().data_dir) as con:
+        payload = page([header("S-2-9")], unit="ft", assays=[assay("50.0", "55.0", "7.00", "$")])
+        con.execute(
+            "insert into extractions values ('GM 1', 2, 'claude_cli', 'haiku', 'v', 'k2', 'ok', ?, null, "
+            "false, current_timestamp)",
+            [json.dumps(payload)],
+        )
+        normalize_document(con, "GM 1")
+    uid = client.get("/api/holes").json()[0]["hole_uid"]
+
+    def dollar_row() -> tuple[dict[str, object], dict[str, object]]:
+        d = client.get(f"/api/holes/{uid}").json()
+        return d, next(a for a in d["assays"] if a["au_value_raw"] == "7.00")
+
+    d, row = dollar_row()
+    assert d["gold_price"] is None and row["au_gpt"] is None
+    assert "au_dollar_value" in [f["code"] for f in row["flags"]]  # type: ignore[attr-defined]
+
+    ok = client.post(
+        "/api/review/gold-price",
+        json={
+            "doc_id": "GM 1",
+            "price_per_oz": 35.0,
+            "evidence": "p. 2: gold at $35.00",
+            "reviewer": "ahmed",
+        },
+    )
+    assert ok.status_code == 200
+    d, row = dollar_row()
+    assert row["au_gpt"] == pytest.approx(7.0 / 35.0 * 34.2857, rel=1e-4)  # 0.2 oz/t
+    codes = [f["code"] for f in row["flags"]]  # type: ignore[attr-defined]
+    assert "au_from_dollar_value" in codes and "au_dollar_value" not in codes
+    assert d["gold_price"]["price_per_oz"] == 35.0  # type: ignore[index]
+    assert any(e["field"] == "gold_price_per_oz" for e in client.get("/api/review/log").json())
+
+    assert (
+        client.post(
+            "/api/review/gold-price", json={"doc_id": "GM 1", "price_per_oz": 0, "reviewer": "ahmed"}
+        ).status_code
+        == 422
+    )
+    client.post("/api/review/gold-price", json={"doc_id": "GM 1", "price_per_oz": None, "reviewer": "ahmed"})
+    assert dollar_row()[1]["au_gpt"] is None  # cleared: back to unconverted

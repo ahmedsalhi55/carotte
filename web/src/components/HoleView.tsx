@@ -154,6 +154,7 @@ export function HoleView({ uid }: { uid: string }) {
             </span>
           </div>
           <UnitBanner detail={data} reviewer={reviewer} onDone={reload} />
+          <GoldPriceBanner detail={data} reviewer={reviewer} onDone={reload} />
         </header>
 
         <div className="grid min-h-0 flex-1 grid-cols-[150px_minmax(0,1fr)] overflow-hidden">
@@ -349,6 +350,91 @@ function UnitBanner({ detail, reviewer, onDone }: { detail: HoleDetail; reviewer
             {u}
           </button>
         ))}
+      </span>
+      {err ? <span className="basis-full text-brick">{err}</span> : null}
+    </div>
+  );
+}
+
+/** Assays printed as dollars per ton convert only once a reviewer enters the report's gold price. */
+function GoldPriceBanner({ detail, reviewer, onDone }: { detail: HoleDetail; reviewer: string; onDone: () => void }) {
+  const { h: tr } = useI18n();
+  const price = detail.gold_price ?? null;
+  const [value, setValue] = useState("");
+  const [evidence, setEvidence] = useState("");
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const dollarRows = detail.assays.filter((a) =>
+    a.flags.some((f) => f.code === "au_dollar_value" || f.code === "au_from_dollar_value"),
+  ).length;
+  if (!dollarRows) return null;
+  const save = async (p: number | null) => {
+    if (!reviewer) return setErr(tr("Enter your reviewer name first."));
+    if (p !== null && !(p > 0)) return setErr(tr("Enter a price above zero."));
+    setBusy(true);
+    setErr(null);
+    try {
+      await postJson("/api/review/gold-price", {
+        doc_id: detail.hole.doc_id, price_per_oz: p, evidence: evidence.trim() || null, reviewer,
+      });
+      setOpen(false);
+      onDone();
+    } catch (e) {
+      setErr(tr((e as Error).message));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const cls = price
+    ? "border-rule bg-panel text-ink-2"
+    : "border-amber/30 bg-amber-soft text-amber";
+  return (
+    <div className={`mt-2 flex flex-wrap items-center gap-2 rounded-[3px] border px-3 py-1.5 text-[12.5px] ${cls}`}>
+      {price ? (
+        <span>
+          {tr("Dollar values ({n} of this hole's assays) converted at {p} $ per troy ounce, the report's price as confirmed by {who}.", {
+            n: dollarRows, p: num(price.price_per_oz, 2), who: price.set_by,
+          })}
+          {price.evidence ? <span className="ml-1 text-ink-3">({price.evidence})</span> : null}
+        </span>
+      ) : (
+        <span>
+          {tr("Gold is given as a dollar value per ton ({n} of this hole's assays). It converts to g/t once you enter the gold price the report used.", { n: dollarRows })}
+        </span>
+      )}
+      <span className="ml-auto flex items-center gap-1.5">
+        {open ? (
+          <>
+            <input
+              autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder="35.00"
+              className="num w-20 rounded-[3px] border border-rule bg-panel px-1.5 py-0.5 text-ink"
+              aria-label={tr("Gold price, $ per troy ounce")}
+            />
+            <input
+              value={evidence} onChange={(e) => setEvidence(e.target.value)}
+              placeholder={tr("Where it is printed, e.g. p. 2: gold at $35.00")}
+              className="w-72 rounded-[3px] border border-rule bg-panel px-1.5 py-0.5 text-ink"
+            />
+            <button disabled={busy} onClick={() => save(Number(value.replace(",", ".")))}
+              className="rounded-[3px] bg-ink px-2 py-0.5 text-paper disabled:opacity-50">{tr("Save")}</button>
+            <button onClick={() => setOpen(false)} className="rounded-[3px] border border-rule bg-panel px-2 py-0.5 text-ink">
+              {tr("Cancel")}
+            </button>
+          </>
+        ) : (
+          <>
+            <button disabled={!reviewer} title={reviewer ? undefined : tr("Enter your reviewer name first.")}
+              onClick={() => { setValue(price ? String(price.price_per_oz) : ""); setOpen(true); }}
+              className="rounded-[3px] border border-amber/40 bg-panel px-2 py-0.5 text-ink hover:border-amber disabled:opacity-50">
+              {price ? tr("Change price") : tr("Enter gold price")}
+            </button>
+            {price ? (
+              <button disabled={busy || !reviewer} onClick={() => save(null)}
+                className="text-ink-3 hover:text-ink disabled:opacity-50">{tr("Clear")}</button>
+            ) : null}
+          </>
+        )}
       </span>
       {err ? <span className="basis-full text-brick">{err}</span> : null}
     </div>

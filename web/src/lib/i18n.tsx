@@ -290,6 +290,14 @@ const FR: Record<string, string> = {
   "A row the model missed, typed from the page. It is kept apart from the model's rows, marked as added by you, and counted as a missed row when recall is measured.": "Une ligne oubliée par le modèle, saisie d'après la page. Elle est gardée à part des lignes du modèle, marquée comme ajoutée par vous, et comptée comme ligne manquée dans la mesure du rappel.",
   "from SIGÉOM (EPSG:26918)": "d'après SIGÉOM (EPSG:26918)",
   "report": "rapport",
+  "Enter a price above zero.": "Saisissez un prix supérieur à zéro.",
+  "Dollar values ({n} of this hole's assays) converted at {p} $ per troy ounce, the report's price as confirmed by {who}.": "Valeurs en dollars ({n} des analyses de ce sondage) converties à {p} $ l'once troy, le prix du rapport confirmé par {who}.",
+  "Gold is given as a dollar value per ton ({n} of this hole's assays). It converts to g/t once you enter the gold price the report used.": "L'or est donné en valeur en dollars par tonne ({n} des analyses de ce sondage). Il est converti en g/t dès que vous saisissez le prix de l'or utilisé par le rapport.",
+  "Gold price, $ per troy ounce": "Prix de l'or, $ par once troy",
+  "Where it is printed, e.g. p. 2: gold at $35.00": "Où il est imprimé, p. ex. p. 2 : or à 35,00 $",
+  "Change price": "Modifier le prix",
+  "Enter gold price": "Saisir le prix de l'or",
+  "Clear": "Effacer",
   "This is the read-only public demo: reviewing and editing work on a local installation.": "Ceci est la démo publique en lecture seule : la révision et la correction se font sur une installation locale.",
 };
 

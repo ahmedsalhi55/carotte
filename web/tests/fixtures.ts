@@ -51,6 +51,23 @@ const holeDetail = {
   surveys: [],
 };
 
+/** The same hole with one assay printed as a dollar value per ton (gold price not yet entered). */
+export const DOLLAR_UID = "d011a5d011a5d011";
+const dollarDetail = {
+  ...holeDetail,
+  hole: { ...holeDetail.hole, hole_uid: DOLLAR_UID },
+  gold_price: null,
+  assays: [
+    { ...row, row_id: "a1", row_no: 0, from_m: 21.64, to_m: 22.86, from_raw: "71'", to_raw: "75'", sample_id: "101",
+      au_value_raw: "2.80", au_unit_raw: "$", au_gpt: null, below_detection: false, detection_limit_gpt: null,
+      evidence_text: "101 71-75 $2.80",
+      flags: [{ stage: "normalize", code: "au_dollar_value", severity: "warning", message: "dollar value" }] },
+  ],
+};
+
+/** Every POST body the page sent, for assertions. */
+export const posted: { path: string; body: unknown }[] = [];
+
 /** Answer every /api/* request from fixtures. */
 export async function mockApi(page: Page) {
   await page.route("**/api/**", async (route) => {
@@ -60,6 +77,7 @@ export async function mockApi(page: Page) {
     if (p.startsWith("/api/tiles/") || p.endsWith(".png")) return route.fulfill({ body: PNG_1PX, contentType: "image/png" });
     if (p === "/api/holes") return json([holeSummary]);
     if (p === `/api/holes/${HOLE_UID}`) return json(holeDetail);
+    if (p === `/api/holes/${DOLLAR_UID}`) return json(dollarDetail);
     if (p === "/api/map/sigeom") return json({ type: "FeatureCollection", features: [] });
     if (p === "/api/meta")
       return json({ version: "0.1.0", licence: "CC-BY 4.0", attribution: "", editable: { lithology: { from_m: "double" } },
@@ -75,6 +93,10 @@ export async function mockApi(page: Page) {
         answer: "The ultimate depth of hole AN-1 was 415'.",
         citations: [{ doc_id: "GM 37630", page: 2, snippet: "ULTIMATE DEPTH 415'" }], sql: null, columns: [], rows: [],
         retrieval: "bm25", backend: "ollama/qwen3:4b", note: "" });
+    if (route.request().method() === "POST") {
+      posted.push({ path: p, body: route.request().postDataJSON() });
+      return json({ ok: true });
+    }
     return route.fulfill({ status: 404, json: { detail: `not mocked: ${p}` } });
   });
 }

@@ -188,6 +188,8 @@ class DocState:
     flags: list[tuple[str, str, str, str, str, str, str]] = field(default_factory=list)
     # hole_key -> (unit, source) set by a reviewer or proposed by the match stage
     overrides: dict[str, tuple[DepthUnit, str]] = field(default_factory=dict)
+    # gold price ($ per troy oz) the report used, confirmed by a reviewer: (price, set_by)
+    gold_price: tuple[float, str] | None = None
 
     def flag(self, table: str, row_id: str, code: str, severity: str, message: str) -> None:
         self.flags.append((self.doc_id, table, row_id, STAGE, code, severity, message))
@@ -369,12 +371,17 @@ def _interval_row(
     }  # fmt: skip
     if isinstance(r, LithologyRow):
         return row | {"rock_code_raw": r.rock_code_raw, "description_raw": r.description_raw}
-    g = normalize_gold(r.au_value_raw, r.au_unit_raw, lang)
+    price = st.gold_price
+    g = normalize_gold(r.au_value_raw, r.au_unit_raw, lang, gold_price=price[0] if price else None)
     dollars = bool(r.au_value_raw) and is_dollar_unit(r.au_unit_raw, r.au_value_raw) and not g.below_detection
-    if dollars:
+    if dollars and price and g.au_gpt is not None:
+        st.flag(kind, rid, "au_from_dollar_value", "info",
+                f"Converted from a dollar value per ton at {price[0]:g} $ per troy ounce, "
+                f"the report's gold price as confirmed by {price[1]}.")  # fmt: skip
+    elif dollars:
         st.flag(kind, rid, "au_dollar_value", "warning",
-                "Gold is given as a dollar value per ton. Converting it needs the gold price the assayer "
-                "used, which changed over time, so it is kept as printed and not converted.")  # fmt: skip
+                "Gold is given as a dollar value per ton. Converting it needs the gold price the report "
+                "used, which changed over time: a reviewer can enter it for the report.")  # fmt: skip
     elif r.au_value_raw and g.au_gpt is None and not g.below_detection:
         st.flag(kind, rid, "au_not_converted", "warning", "; ".join(g.reasons))
     if r.au_value_raw and not r.au_unit_raw and not dollars and not g.below_detection:
@@ -468,6 +475,8 @@ def normalize_document(con: duckdb.DuckDBPyConnection, doc_id: str) -> dict[str,
         [doc_id],
     ).fetchall():
         st.overrides[str(key)] = (unit, str(source))
+    gp = con.execute("select price_per_oz, set_by from gold_prices where doc_id = ?", [doc_id]).fetchone()
+    st.gold_price = (float(gp[0]), str(gp[1])) if gp else None
     _scan(st)
     now = datetime.now(UTC)
     hole_uid_of = {k: uid(doc_id, k) for k in st.holes}

@@ -295,8 +295,10 @@ def get_hole(hole_uid: str) -> dict[str, Any]:
             [h["doc_id"], h["hole_key"]],
         )
         doc = _rows(con, "select doc_id, url, pages from documents where doc_id = ?", [h["doc_id"]])
+        price = _rows(con, "select * from gold_prices where doc_id = ?", [h["doc_id"]])
     return {
         "hole": h, "match": m[0] if m else None, "sigeom": sig, "unit_overrides": overrides,
+        "gold_price": price[0] if price else None,
         "document": doc[0] if doc else {"doc_id": h["doc_id"], "url": folder_url(h["doc_id"])},
         **tables,
     }  # fmt: skip
@@ -453,6 +455,45 @@ def review_unit(body: UnitIn) -> dict[str, Any]:
             "'edit', ?, ?, ?)",
             [f"{body.doc_id}|{body.hole_key}", body.unit, body.reviewer, datetime.now(UTC), body.note],
         )
+        normalize_document(con, body.doc_id)
+        validate_document(con, body.doc_id)
+        match_document(con, body.doc_id)
+    return {"ok": True}
+
+
+class GoldPriceIn(BaseModel):
+    doc_id: str
+    price_per_oz: float | None = Field(default=None, gt=0, le=100_000)  # None clears it
+    evidence: str | None = Field(default=None, max_length=300)
+    reviewer: str = Field(min_length=1, max_length=80)
+    note: str | None = None
+
+
+@app.post("/api/review/gold-price")
+def review_gold_price(body: GoldPriceIn) -> dict[str, Any]:
+    """A reviewer enters the gold price ($ per troy ounce) a report used for assays printed as
+    dollar values per ton (ADR-027), or clears it. Re-runs the report's normalize, validate, match."""
+    from carotte.stages.match import match_document
+    from carotte.stages.normalize import normalize_document
+    from carotte.stages.validate import validate_document
+
+    now = datetime.now(UTC)
+    with _write_lock, db() as con:
+        old = con.execute("select price_per_oz from gold_prices where doc_id = ?", [body.doc_id]).fetchone()
+        if body.price_per_oz is None:
+            con.execute("delete from gold_prices where doc_id = ?", [body.doc_id])
+        else:
+            con.execute(
+                "insert or replace into gold_prices values (?, ?, ?, ?, ?, ?)",
+                [body.doc_id, body.price_per_oz, body.evidence, body.reviewer, now, body.note],
+            )
+        con.execute(
+            "insert into edit_log values (gen_random_uuid()::varchar, 'documents', ?, 'gold_price_per_oz', "
+            "?, ?, 'edit', ?, ?, ?)",
+            [body.doc_id, None if old is None else str(old[0]),
+             None if body.price_per_oz is None else str(body.price_per_oz), body.reviewer, now,
+             body.evidence or body.note],
+        )  # fmt: skip
         normalize_document(con, body.doc_id)
         validate_document(con, body.doc_id)
         match_document(con, body.doc_id)

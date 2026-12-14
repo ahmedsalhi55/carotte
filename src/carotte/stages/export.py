@@ -162,7 +162,16 @@ def export_all(
             "dip": "negative = downward",
             "azimuth": "degrees clockwise from north, 0-360",
             "below_detection": "au_gpt is empty, below_detection=true, detection_limit_gpt if printed",
+            "oz_per_ton": "troy ounces per short ton x 34.2857 = g/t",
+            "dollar_values": "assays printed as dollars per ton have au_gpt only for reports listed in "
+            "gold_prices (price per troy ounce confirmed by a reviewer); others keep au_gpt empty",
         },
+        "gold_prices": [
+            {"doc_id": r[0], "price_per_oz": r[1], "evidence": r[2], "set_by": r[3]}
+            for r in con.execute(
+                "select doc_id, price_per_oz, evidence, set_by from gold_prices order by doc_id"
+            ).fetchall()
+        ],
         "crs": {
             "collar.csv easting/northing": "EPSG:26918 (NAD83 / UTM 18N) when crs says so; "
             "local mine grid values are never converted and are left in easting_raw/northing_raw",

@@ -172,7 +172,25 @@ def gold_unit_factor(raw_unit: str | None) -> float | None:
     return None
 
 
-def normalize_gold(raw_value: str | None, raw_unit: str | None, lang: Lang = "unknown") -> GoldValue:
+def dollars_to_gpt(raw_value: str, price_per_oz: float, lang: Lang = "unknown") -> Parsed:
+    """A gold value in dollars per (short) ton, at a gold price in dollars per troy ounce, to g/t.
+
+    $/ton divided by $/oz gives troy oz per short ton; times 34.2857 gives g/t. The price must be
+    the one the report used, in the same currency as the printed values (a reviewer confirms it).
+    """
+    if price_per_oz <= 0:
+        return Parsed(None, [f"gold price must be positive, got {price_per_oz}"])
+    num = parse_number(raw_value.strip().lstrip("$").strip(), lang)
+    if num.value is None:
+        return num
+    return Parsed(num.value / price_per_oz * OZ_PER_TON_TO_GPT)
+
+
+def normalize_gold(
+    raw_value: str | None, raw_unit: str | None, lang: Lang = "unknown", gold_price: float | None = None
+) -> GoldValue:
+    """Printed gold value to g/t. `gold_price` ($/oz, confirmed by a reviewer for the report) is used
+    only for values printed as dollars per ton; without it they stay unconverted."""
     if raw_value is None or not raw_value.strip():
         return GoldValue(None, False, None, ["missing"])
     v = raw_value.strip()
@@ -185,7 +203,12 @@ def normalize_gold(raw_value: str | None, raw_unit: str | None, lang: Lang = "un
             return GoldValue(None, True, None, ["below detection; limit not convertible", *limit.reasons])
         return GoldValue(None, True, limit.value * factor)
     if is_dollar_unit(raw_unit, v):
-        return GoldValue(None, False, None, ["gold given as a dollar value per ton; not converted"])
+        if gold_price is None:
+            return GoldValue(None, False, None, ["gold given as a dollar value per ton; not converted"])
+        conv = dollars_to_gpt(v, gold_price, lang)
+        return GoldValue(
+            conv.value, False, None, conv.reasons or [f"converted from dollars at {gold_price:g} $/oz"]
+        )
     num = parse_number(v, lang)
     if num.value is None:
         return GoldValue(None, False, None, num.reasons)

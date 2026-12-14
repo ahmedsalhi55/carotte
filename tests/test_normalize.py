@@ -304,3 +304,13 @@ def test_half_feet_and_feet_inches(raw: str, feet: float) -> None:
 def test_feet_inches_on_a_metre_page_is_refused() -> None:
     r = depth_to_m("92'2\"", "m")
     assert r.value is None and "metres" in r.reasons[0]
+
+
+def test_dollar_value_converts_only_with_a_price() -> None:
+    assert normalize_gold("7.00", "$").au_gpt is None
+    g = normalize_gold("$7.00", None, gold_price=35.0)
+    assert g.au_gpt == pytest.approx(0.2 * OZ_PER_TON_TO_GPT)
+    assert normalize_gold("2.80", "$", gold_price=20.67).au_gpt == pytest.approx(
+        2.80 / 20.67 * OZ_PER_TON_TO_GPT
+    )
+    assert normalize_gold("Nil", "$", gold_price=35.0).below_detection

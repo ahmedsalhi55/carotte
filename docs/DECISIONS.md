@@ -135,3 +135,8 @@ The set was also used to tune BM25, which favours it; a held-out set could chang
 - **Decision:** an assay whose unit is `$`, "Value" or a dollar amount is stored as printed, with `au_gpt` empty and an `au_dollar_value` warning. Long ounce headers ("ASSAY, OUNCES GOLD PER TON", "ONCES D'OR PAR TONNE") are read by their words as troy ounces per short ton. A header that names two units ("g/t (oz/t)") stays unrecognised for a reviewer.
 - **Alternatives:** convert with an assumed gold price per era.
 - **Why:** pre-1970s Canadian assay sheets often report the gold *value* per ton. Turning it into grams needs the gold price the assayer used, and the report does not always print it. A guessed price would make a fabricated number look exact. Found in the first Phase 3 batch: 59 of about 200 assay rows were in dollars.
+
+## ADR-027 A reviewer enters the report's gold price to convert dollar values
+- **Decision:** one price per report (`gold_prices`: $ per troy ounce, where it is printed, who set it). With it, normalize converts dollar values: $/ton ÷ $/oz = oz per short ton, × 34.2857 = g/t, and each converted row carries an `au_from_dollar_value` info flag naming the price and the reviewer. The hole view shows a banner when a hole has dollar values. The change is in the edit log, can be cleared, and is listed in the export's `metadata.json`.
+- **Alternatives:** a table of historical gold prices by year; leaving dollar values unconverted forever.
+- **Why:** the same pattern as the depth unit (ADR-023): a value the code cannot read from the row is supplied once by a person, with its source, and everything downstream is recomputed deterministically. A price table by year would guess which price and currency a given assayer used.

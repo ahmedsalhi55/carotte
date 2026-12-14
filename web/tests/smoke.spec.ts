@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { HOLE_UID, mockApi } from "./fixtures";
+import { DOLLAR_UID, HOLE_UID, mockApi, posted } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
   await mockApi(page);
@@ -41,4 +41,17 @@ test("French interface translates navigation, headers and page text", async ({ p
   await expect(page.getByText("Lignes à inclure")).toBeVisible();
   await expect(page.getByRole("button", { name: "Télécharger le .zip" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+});
+
+test("dollar-value assays ask for the report's gold price and send it", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("carotte.reviewer", "tester"));
+  await page.goto(`/holes/${DOLLAR_UID}`);
+  await expect(page.getByText(/Gold is given as a dollar value per ton \(1 of this hole's assays\)/)).toBeVisible();
+  await page.getByRole("button", { name: "Enter gold price" }).click();
+  await page.getByLabel("Gold price, $ per troy ounce").fill("35.00");
+  await page.getByPlaceholder(/Where it is printed/).fill("p. 2: gold at $35.00");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => posted.find((x) => x.path === "/api/review/gold-price")?.body).toMatchObject({
+    doc_id: "GM 37630", price_per_oz: 35, evidence: "p. 2: gold at $35.00", reviewer: "tester",
+  });
 });

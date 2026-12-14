@@ -225,6 +225,17 @@ create table if not exists unit_overrides (
     primary key (doc_id, hole_key, source)
 );
 
+-- Gold price ($ per troy ounce) a report used for assays printed as dollar values per ton.
+-- Set by a reviewer from the report's text (ADR-027); never assumed.
+create table if not exists gold_prices (
+    doc_id          varchar primary key,
+    price_per_oz    double not null,
+    evidence        varchar,                 -- where it is printed, e.g. "p. 2: gold at $35.00"
+    set_by          varchar not null,
+    set_at          timestamptz,
+    note            varchar
+);
+
 -- SIGÉOM drill holes inside the AOI (loaded by `carotte refdata`), sentinels as null.
 create table if not exists sigeom_holes (
     sigeom_id       double primary key,      -- NUMR_FORG_DIAMN

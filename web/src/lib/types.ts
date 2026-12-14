@@ -150,6 +150,8 @@ export interface HoleDetail {
     township: string | null;
   } | null;
   unit_overrides: { unit: string; source: string; set_by: string; note: string | null }[];
+  /** Gold price ($ per troy oz) a reviewer confirmed for the report, for assays printed in dollars. */
+  gold_price?: { price_per_oz: number; evidence: string | null; set_by: string; set_at: string } | null;
   document: { doc_id: string; url: string; pages?: number };
   lithology: LithologyRow[];
   assays: AssayRow[];
