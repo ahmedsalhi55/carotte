@@ -75,7 +75,7 @@ export function HoleView({ uid }: { uid: string }) {
         reload();
         setMsg(null);
       } catch (e) {
-        setMsg((e as Error).message);
+        setMsg(tr((e as Error).message));
       } finally {
         setBusy(false);
       }
@@ -313,16 +313,20 @@ function UnitBanner({ detail, reviewer, onDone }: { detail: HoleDetail; reviewer
   const { t, h: tr } = useI18n();
   const src = detail.hole.depth_unit_source;
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   if (src !== "none" && src !== "sigeom_length") return null;
   const set = async (unit: "ft" | "m") => {
     if (!reviewer) return;
     setBusy(true);
+    setErr(null);
     try {
       await postJson("/api/review/unit", {
         doc_id: detail.hole.doc_id, hole_key: detail.hole.hole_key, unit, reviewer,
         note: src === "sigeom_length" ? "confirmed SIGÉOM-length proposal" : "set by reviewer",
       });
       onDone();
+    } catch (e) {
+      setErr(tr((e as Error).message));
     } finally {
       setBusy(false);
     }
@@ -346,6 +350,7 @@ function UnitBanner({ detail, reviewer, onDone }: { detail: HoleDetail; reviewer
           </button>
         ))}
       </span>
+      {err ? <span className="basis-full text-brick">{err}</span> : null}
     </div>
   );
 }
@@ -547,7 +552,7 @@ function EditPanel({
       });
       onSaved();
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(tr((e as Error).message));
     }
   };
   return (
@@ -605,7 +610,7 @@ function AddRowPanel({
       });
       onSaved();
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(tr((e as Error).message));
     }
   };
   const input = (label: string, k: keyof typeof f, w = "w-24") => (

@@ -290,6 +290,7 @@ const FR: Record<string, string> = {
   "A row the model missed, typed from the page. It is kept apart from the model's rows, marked as added by you, and counted as a missed row when recall is measured.": "Une ligne oubliée par le modèle, saisie d'après la page. Elle est gardée à part des lignes du modèle, marquée comme ajoutée par vous, et comptée comme ligne manquée dans la mesure du rappel.",
   "from SIGÉOM (EPSG:26918)": "d'après SIGÉOM (EPSG:26918)",
   "report": "rapport",
+  "This is the read-only public demo: reviewing and editing work on a local installation.": "Ceci est la démo publique en lecture seule : la révision et la correction se font sur une installation locale.",
 };
 
 export type StringKey = keyof (typeof STRINGS)["en"];
