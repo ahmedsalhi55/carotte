@@ -84,11 +84,15 @@ def triage(doc: list[str] = DocOpt, limit: int | None = LimitOpt) -> None:
 
 
 @app.command()
-def ocr(doc: list[str] = DocOpt, limit: int | None = LimitOpt) -> None:
+def ocr(
+    doc: list[str] = DocOpt,
+    limit: int | None = LimitOpt,
+    queued: bool = typer.Option(False, "--queued", help="Only pages chosen by `carotte select`."),
+) -> None:
     """Render page images and store word boxes for pages that triage marked as tables/logs."""
     s = get_settings()
-    with connect(s.data_dir) as con, track(con, "ocr", {"doc": doc, "limit": limit}) as run:
-        _print(pipeline.ocr(con, s, run, pipeline.acquired_docs(con, doc, limit)))
+    with connect(s.data_dir) as con, track(con, "ocr", {"doc": doc, "limit": limit, "queued": queued}) as run:
+        _print(pipeline.ocr(con, s, run, pipeline.acquired_docs(con, doc, limit), queued))
 
 
 @app.command()
@@ -243,7 +247,7 @@ def index(
 ) -> None:
     """Build the Q&A index: page-text chunks (BM25) and local multilingual embeddings."""
     from carotte.qa.index import EmbedUnavailableError, build_chunks, build_embeddings
-    from carotte.qa.service import make_embedder
+    from carotte.qa.service import make_index_embedder
     from carotte.qa.sql import ensure_views
 
     s = get_settings()
@@ -254,7 +258,7 @@ def index(
         done = 0
         if embed:
             try:
-                done = build_embeddings(con, make_embedder(s))
+                done = build_embeddings(con, make_index_embedder(s))
                 typer.echo(f"{done} chunks embedded with {s.ollama_embed_model}")
             except EmbedUnavailableError as exc:
                 typer.secho(
@@ -284,6 +288,8 @@ def ask(question: str = typer.Argument(..., help="A question in English or Frenc
 @app.command(name="qa-eval")
 def qa_eval(
     answers: bool = typer.Option(True, "--answers/--no-answers", help="Also generate answers."),
+    bm25_only: bool = typer.Option(False, "--bm25-only", help="Ignore embeddings (for comparison)."),
+    out: Path = typer.Option(Path("eval/qa_results.json"), "--out"),
 ) -> None:
     """Score Q&A on eval/qa_testset.json: retrieval hit@k, cited and correct answers, not-found."""
     from carotte.qa.evaluate import run
@@ -292,7 +298,12 @@ def qa_eval(
 
     s = get_settings()
     with connect(s.data_dir) as con, track(con, "qa-eval", {"answers": answers}) as tr:
-        r = run(con, Retriever(con, make_embedder(s)), make_llm(s) if answers else None)
+        embedder = None if bm25_only else make_embedder(s)
+        if not bm25_only and embedder is None:
+            from carotte.qa.service import make_index_embedder
+
+            embedder = make_index_embedder(s)  # qa-eval measures hybrid unless --bm25-only
+        r = run(con, Retriever(con, embedder), make_llm(s) if answers else None, out=out)
         tr.event("qa-eval", "done", detail=r["overall"])
     typer.echo(f"retrieval: {r['retrieval_method']}   answers: {r['answer_backend'] or '-'}")
     for scope, vals in [("overall", r["overall"]), *[(f"  {k}", v) for k, v in r["by_language"].items()]]:

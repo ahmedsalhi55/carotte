@@ -123,3 +123,10 @@ Format: decision · alternatives · why.
   - The hole cards fixed a real failure: the page's OCR text did not connect hole L-81-4A to its depth, while the extracted record did.
   - Views keep report values and SIGÉOM values in separate columns. A first version blended them with `coalesce`, and the answer presented SIGÉOM lengths as report values.
   - Embeddings are local because nothing may leave the machine and no key may be needed.
+
+**Update 2026-12-14 (measured):** with 28 reports indexed, BM25 alone beat BM25 + embeddings on
+the 20-question set: hit@1 55.6 % vs 44.4 %, hit@3 83.3 % vs 61.1 %, MRR 0.685 vs 0.562 (hit@6 equal at
+83.3 %). Questions about drill logs hinge on exact identifiers and numbers, and the page text is noisy
+OCR, so lexical matching wins; equal-weight fusion let the weaker ranking pull good results down.
+**BM25 is the default** (`QA_RETRIEVAL=bm25`); embeddings are still built and hybrid can be switched on.
+The set was also used to tune BM25, which favours it; a held-out set could change this.

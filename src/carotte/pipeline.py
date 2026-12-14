@@ -103,11 +103,15 @@ def triage(con: duckdb.DuckDBPyConnection, s: Settings, run: Run, ids: list[str]
     return _per_doc(run, "triage", ids, lambda d: {"pages": triage_document(con, d, Path(paths[d]))})
 
 
-def ocr(con: duckdb.DuckDBPyConnection, s: Settings, run: Run, ids: list[str]) -> StageResult:
+def ocr(
+    con: duckdb.DuckDBPyConnection, s: Settings, run: Run, ids: list[str], queued_only: bool = False
+) -> StageResult:
     from carotte.stages.ocr import ocr_document
 
     paths = dict(con.execute("select doc_id, local_path from documents").fetchall())
-    return _per_doc(run, "ocr", ids, lambda d: {"rendered": ocr_document(con, d, Path(paths[d]), s.data_dir)})
+    return _per_doc(
+        run, "ocr", ids, lambda d: {"rendered": ocr_document(con, d, Path(paths[d]), s.data_dir, queued_only)}
+    )
 
 
 def make_backend(s: Settings) -> Any:

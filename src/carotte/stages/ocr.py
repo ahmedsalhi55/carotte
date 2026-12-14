@@ -69,12 +69,22 @@ def _extractable_pages(con: duckdb.DuckDBPyConnection, doc_id: str) -> list[int]
     return [int(r[0]) for r in rows]
 
 
-def ocr_document(con: duckdb.DuckDBPyConnection, doc_id: str, pdf_path: Path, data_dir: Path) -> int:
-    """Render and store the extractable pages of one document. Idempotent per page."""
+def ocr_document(
+    con: duckdb.DuckDBPyConnection, doc_id: str, pdf_path: Path, data_dir: Path, queued_only: bool = False
+) -> int:
+    """Render and store the extractable pages of one document (or only its pages in
+    `extract_queue`). Idempotent per page."""
     out_dir = data_dir / "ocr" / folder_name(doc_id)
     out_dir.mkdir(parents=True, exist_ok=True)
     done = {int(r[0]) for r in con.execute("select page from pages where doc_id = ?", [doc_id]).fetchall()}
-    todo = [p for p in _extractable_pages(con, doc_id) if p not in done]
+    wanted = _extractable_pages(con, doc_id)
+    if queued_only:
+        queued = {
+            int(r[0])
+            for r in con.execute("select page from extract_queue where doc_id = ?", [doc_id]).fetchall()
+        }
+        wanted = [p for p in wanted if p in queued]
+    todo = [p for p in wanted if p not in done]
     with open_pdf(pdf_path) as pdf:
         for pno in todo:
             _ocr_page(con, doc_id, pdf[pno - 1], pno, out_dir)

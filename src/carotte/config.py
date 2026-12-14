@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     ollama_vision_model: str = "qwen3-vl:4b"  # page extraction when EXTRACTOR_BACKEND=ollama
     ollama_embed_model: str = "snowflake-arctic-embed2"  # multilingual embeddings for Q&A
     qa_backend: Literal["ollama", "claude_cli"] = "ollama"  # answers and text-to-SQL
+    # Measured on eval/qa_testset.json over 28 reports: BM25 alone beat BM25 + embeddings
+    # (hit@3 83 % vs 61 %), so hybrid is opt-in (ADR-025).
+    qa_retrieval: Literal["bm25", "hybrid"] = "bm25"
     http_min_interval_s: float = 2.0
     data_dir: Path = Path("data")
 
