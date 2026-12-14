@@ -26,18 +26,18 @@ export default function HolesPage() {
               <thead>
                 <tr>
                   <th />
-                  <th>Hole</th>
-                  <th>Report</th>
-                  <th className="text-right">Year</th>
+                  <th>{t("col.hole")}</th>
+                  <th>{t("col.report")}</th>
+                  <th className="text-right">{t("col.year")}</th>
                   <th>SIGÉOM</th>
-                  <th className="text-right">Length</th>
-                  <th>Depth unit</th>
-                  <th>Checks</th>
-                  <th className="text-right">Rows</th>
-                  <th className="text-right">Reviewed</th>
-                  <th className="text-right">Errors</th>
-                  <th className="text-right">Warnings</th>
-                  <th>Model</th>
+                  <th className="text-right">{t("col.length")}</th>
+                  <th>{t("col.unit")}</th>
+                  <th>{t("col.checks")}</th>
+                  <th className="text-right">{t("col.rows")}</th>
+                  <th className="text-right">{t("col.reviewed")}</th>
+                  <th className="text-right">{t("col.errors")}</th>
+                  <th className="text-right">{t("col.warnings")}</th>
+                  <th>{t("col.model")}</th>
                 </tr>
               </thead>
               <tbody>

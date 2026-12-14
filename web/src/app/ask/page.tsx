@@ -62,7 +62,7 @@ export default function AskPage() {
       <div className="flex min-h-0 flex-col overflow-auto">
         <PageHeader
           title={t("nav.ask")}
-          sub="Answers come only from the indexed report pages and the extracted tables, with the page for every claim. Check the cited page before relying on an answer."
+          sub={t("ask.sub")}
         />
         <div className="space-y-4 px-6 py-4">
           <form
@@ -75,20 +75,20 @@ export default function AskPage() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Ask in English or French, e.g. What was the ultimate depth of hole AN-1?"
+              placeholder={t("ask.placeholder")}
               className="min-w-0 flex-1 rounded-[3px] border border-rule bg-panel px-3 py-2 text-[13.5px]"
             />
             <button
               disabled={busy || q.trim().length < 3}
               className="rounded-[3px] bg-ink px-4 py-2 text-[13px] text-paper hover:bg-ink-2 disabled:opacity-50"
             >
-              {busy ? "Searching…" : "Ask"}
+              {busy ? "…" : t("ask.button")}
             </button>
           </form>
           {err ? <div className="rounded-[3px] bg-brick-soft px-3 py-2 text-[12.5px] text-brick">{err}</div> : null}
           {history.length === 0 && examples.data ? (
             <div>
-              <div className="mb-1.5 text-[12px] uppercase tracking-wide text-ink-3">Examples from the test set</div>
+              <div className="mb-1.5 text-[12px] uppercase tracking-wide text-ink-3">{t("ask.examples")}</div>
               <div className="flex flex-wrap gap-1.5">
                 {examples.data.slice(0, 10).map((e) => (
                   <button
@@ -171,7 +171,7 @@ export default function AskPage() {
             locateNote={false}
           />
         ) : (
-          <div className="p-6 text-[13px] text-ink-3">The cited page opens here.</div>
+          <div className="p-6 text-[13px] text-ink-3">{t("ask.cited")}</div>
         )}
       </div>
     </div>

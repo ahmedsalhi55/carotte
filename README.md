@@ -99,8 +99,8 @@ Tests and checks: `uv run pytest`, `uv run mypy`, `uv run ruff check src tests`,
   as logs on one sample report).
 - **Cost**: one model call per page. Extracting 40 whole reports would take about 1,800 calls, so
   the plan is to extract selected holes (ADR-016).
-- **The interface is only partly translated into French** (navigation, actions and panels are;
-  some table headers are not yet).
+- **The interface is partly translated into French**: the map, hole view, holes list and Ask page are;
+  the review queue, reports, operations, export and evaluation pages still have English headers.
 - **Machine translation of French descriptions** uses a small local model (qwen3:4b): useful as a
   reading aid, but it sometimes leaves or drops abbreviations ("Su verte" lost "Su"). The original
   text is always shown and exported as the reference.

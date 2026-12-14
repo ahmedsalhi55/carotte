@@ -129,7 +129,7 @@ export function HoleView({ uid }: { uid: string }) {
         <header className="border-b border-rule bg-panel px-5 pb-3 pt-4">
           <div className="flex items-baseline gap-3">
             <Link href="/holes" className="text-[12.5px] text-ink-3 hover:text-ink">
-              ← Holes
+              {t("hole.back")}
             </Link>
             <h1 className="text-[20px] font-semibold tracking-tight">{h.hole_id_raw}</h1>
             <span className="text-[13px] text-ink-2">
@@ -212,7 +212,7 @@ export function HoleView({ uid }: { uid: string }) {
                   {t("review.undo")}
                 </ToolButton>
                 <ToolButton onClick={() => setAdding(true)} disabled={busy || tab === "surveys"} k="n">
-                  Add missing row
+                  {t("review.add")}
                 </ToolButton>
               </div>
             </div>
@@ -378,17 +378,17 @@ function Collar({ detail, onField }: { detail: HoleDetail; onField: (field: stri
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-x-4 gap-y-2.5 bg-panel px-4 py-3">
       {cell(
-        "Easting / Northing",
+        t("collar.en"),
         h.easting != null ? `${num(h.easting, 0)} / ${num(h.northing, 0)}` : (h.easting_raw ?? "—"),
         h.coords_source === "report" ? "easting_or_departure" : undefined,
         h.coords_source === "sigeom" ? "from SIGÉOM (EPSG:26918)" : undefined,
       )}
-      {cell("Grid in report", h.grid_type.replaceAll("_", " "), prov.easting_or_departure ? "easting_or_departure" : undefined,
+      {cell(t("collar.grid"), h.grid_type.replaceAll("_", " "), prov.easting_or_departure ? "easting_or_departure" : undefined,
         h.easting_raw ? `report: ${h.easting_raw} / ${h.northing_raw ?? "—"}` : undefined)}
-      {cell("Azimuth", deg(h.azimuth), "azimuth", s?.azimuth != null ? `SIGÉOM ${deg(s.azimuth)}` : undefined)}
-      {cell("Dip", deg(h.dip), "dip", s?.dip != null ? `SIGÉOM ${deg(s.dip)}` : undefined)}
-      {cell("Length", metres(h.length_m), "length", s?.length_m != null ? `SIGÉOM ${metres(s.length_m)}` : undefined)}
-      {cell("Depth unit", `${h.depth_unit ?? "—"} (${h.depth_unit_source.replaceAll("_", " ")})`)}
+      {cell(t("col.azimuth"), deg(h.azimuth), "azimuth", s?.azimuth != null ? `SIGÉOM ${deg(s.azimuth)}` : undefined)}
+      {cell(t("col.dip"), deg(h.dip), "dip", s?.dip != null ? `SIGÉOM ${deg(s.dip)}` : undefined)}
+      {cell(t("col.length"), metres(h.length_m), "length", s?.length_m != null ? `SIGÉOM ${metres(s.length_m)}` : undefined)}
+      {cell(t("col.unit"), `${h.depth_unit ?? "—"} (${h.depth_unit_source.replaceAll("_", " ")})`)}
     </div>
   );
 }
@@ -406,16 +406,17 @@ function rowCls(id: string, sel?: string, status?: string) {
 }
 
 function LithologyTable({ rows, sel, onSelect }: { rows: LithologyRow[]; sel?: string; onSelect: (id: string) => void }) {
+  const { t } = useI18n();
   return (
     <table className="data">
       <thead>
         <tr>
           <th className="w-4" />
           <th className="w-4" />
-          <th className="text-right">From m</th>
-          <th className="text-right">To m</th>
-          <th>Description (original)</th>
-          <th>p.</th>
+          <th className="text-right">{t("col.from")}</th>
+          <th className="text-right">{t("col.to")}</th>
+          <th>{t("col.description")}</th>
+          <th>{t("col.page")}</th>
         </tr>
       </thead>
       <tbody>
@@ -445,18 +446,19 @@ function LithologyTable({ rows, sel, onSelect }: { rows: LithologyRow[]; sel?: s
 }
 
 function AssayTable({ rows, sel, onSelect }: { rows: AssayRow[]; sel?: string; onSelect: (id: string) => void }) {
+  const { t } = useI18n();
   return (
     <table className="data">
       <thead>
         <tr>
           <th className="w-4" />
           <th className="w-4" />
-          <th>Sample</th>
-          <th className="text-right">From m</th>
-          <th className="text-right">To m</th>
-          <th className="text-right">Au g/t</th>
-          <th>As printed</th>
-          <th>p.</th>
+          <th>{t("col.sample")}</th>
+          <th className="text-right">{t("col.from")}</th>
+          <th className="text-right">{t("col.to")}</th>
+          <th className="text-right">{t("col.au")}</th>
+          <th>{t("col.printed")}</th>
+          <th>{t("col.page")}</th>
         </tr>
       </thead>
       <tbody>
@@ -488,17 +490,18 @@ function AssayTable({ rows, sel, onSelect }: { rows: AssayRow[]; sel?: string; o
 }
 
 function SurveyTable({ rows, sel, onSelect }: { rows: SurveyRow[]; sel?: string; onSelect: (id: string) => void }) {
+  const { t } = useI18n();
   return (
     <table className="data">
       <thead>
         <tr>
           <th className="w-4" />
           <th className="w-4" />
-          <th className="text-right">Depth m</th>
-          <th className="text-right">Azimuth</th>
-          <th className="text-right">Dip</th>
-          <th>As printed</th>
-          <th>p.</th>
+          <th className="text-right">{t("col.depth")}</th>
+          <th className="text-right">{t("col.azimuth")}</th>
+          <th className="text-right">{t("col.dip")}</th>
+          <th>{t("col.printed")}</th>
+          <th>{t("col.page")}</th>
         </tr>
       </thead>
       <tbody>
