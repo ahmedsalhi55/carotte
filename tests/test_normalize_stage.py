@@ -123,6 +123,18 @@ def test_gold_units_and_missing_unit(tmp_path: Path) -> None:
     assert ("au_unit_missing",) in rows(con, "select code from flags")
 
 
+def test_dollar_values_flagged_not_converted_and_nil_needs_no_unit(tmp_path: Path) -> None:
+    con = db(tmp_path, {1: page([header("W-2")], unit="ft", assays=[
+        assay("70", "80", "2.80", "$"),
+        assay("80", "90", "Nil.", None),
+    ])})  # fmt: skip
+    normalize_document(con, "GM 1")
+    got = rows(con, "select au_value_raw, au_gpt, below_detection from assays order by row_no")
+    assert got == [("2.80", None, False), ("Nil.", None, True)]
+    codes = sorted(r[0] for r in rows(con, "select code from flags where row_table = 'assays'"))
+    assert codes == ["au_dollar_value"]
+
+
 def test_rerun_is_idempotent(tmp_path: Path) -> None:
     con = db(tmp_path, {1: page([header("S-2-9")], lithology=[lith("0.0", "45.0")])})
     first = normalize_document(con, "GM 1")

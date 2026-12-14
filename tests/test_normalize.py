@@ -14,6 +14,7 @@ from carotte.normalize.units import (
     azimuth_difference,
     depth_to_m,
     gold_unit_factor,
+    is_dollar_unit,
     normalize_gold,
     parse_azimuth,
     parse_depth_unit,
@@ -87,7 +88,7 @@ def test_gold_conversion(value: str, unit: str, gpt: float) -> None:
     assert not g.below_detection
 
 
-@pytest.mark.parametrize("raw", ["Trace", "tr", "Tr.", "Nil", "nil", "N.D.", "nd"])
+@pytest.mark.parametrize("raw", ["Trace", "tr", "Tr.", "Nil", "nil", "N.D.", "nd", "Nil.", "Trace."])
 def test_trace_and_nil_are_below_detection_never_zero(raw: str) -> None:
     g = normalize_gold(raw, "Oz/ton")
     assert g.below_detection is True
@@ -221,3 +222,29 @@ def test_azimuth_difference_wraps() -> None:
 )
 def test_hole_id_variants(raw: str, norm: str) -> None:
     assert normalize_hole_id(raw) == norm
+
+
+@pytest.mark.parametrize(
+    "unit",
+    [
+        "ASSAY, OUNCES GOLD PER TON",
+        "OUNCES GOLD PER TON (ONCES D'OR PAR TONNE)",
+        "Oz. per ton",
+        "onces par tonne",
+    ],
+)
+def test_long_ounce_headers_are_oz_per_short_ton(unit: str) -> None:
+    assert gold_unit_factor(unit) == pytest.approx(OZ_PER_TON_TO_GPT)
+
+
+@pytest.mark.parametrize("unit", ["Au g/t (oz/t)", "oz/t or grams"])
+def test_header_with_two_units_is_ambiguous(unit: str) -> None:
+    assert gold_unit_factor(unit) is None
+
+
+@pytest.mark.parametrize(("value", "unit"), [("2.80", "$"), ("$1.40", None), ("0.70", "Value $")])
+def test_dollar_values_are_never_converted(value: str, unit: str | None) -> None:
+    assert is_dollar_unit(unit, value)
+    g = normalize_gold(value, unit)
+    assert g.au_gpt is None and not g.below_detection
+    assert "dollar value" in g.reasons[0]

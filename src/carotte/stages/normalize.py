@@ -34,6 +34,7 @@ from carotte.normalize.units import (
     DepthUnit,
     Lang,
     depth_to_m,
+    is_dollar_unit,
     normalize_gold,
     parse_azimuth,
     parse_depth_unit,
@@ -369,9 +370,14 @@ def _interval_row(
     if isinstance(r, LithologyRow):
         return row | {"rock_code_raw": r.rock_code_raw, "description_raw": r.description_raw}
     g = normalize_gold(r.au_value_raw, r.au_unit_raw, lang)
-    if r.au_value_raw and g.au_gpt is None and not g.below_detection:
+    dollars = bool(r.au_value_raw) and is_dollar_unit(r.au_unit_raw, r.au_value_raw) and not g.below_detection
+    if dollars:
+        st.flag(kind, rid, "au_dollar_value", "warning",
+                "Gold is given as a dollar value per ton. Converting it needs the gold price the assayer "
+                "used, which changed over time, so it is kept as printed and not converted.")  # fmt: skip
+    elif r.au_value_raw and g.au_gpt is None and not g.below_detection:
         st.flag(kind, rid, "au_not_converted", "warning", "; ".join(g.reasons))
-    if r.au_value_raw and not r.au_unit_raw:
+    if r.au_value_raw and not r.au_unit_raw and not dollars and not g.below_detection:
         st.flag(kind, rid, "au_unit_missing", "error", "No gold unit printed for this value.")
     return row | {
         "sample_id": r.sample_id_raw, "au_value_raw": r.au_value_raw,

@@ -106,10 +106,27 @@ class GoldValue:
 _BELOW_WORDS = re.compile(r"^(tr\.?|trace|traces|nil|n\.?d\.?|nd|bdl|<\s*d\.?l\.?|n/d)$", re.I)
 
 
+_OZ_WORDS = re.compile(r"\b(oz|ozs|ounces?|onces?)\b")
+_DWT_WORDS = re.compile(r"\b(dwts?|pennyweights?)\b")
+_TON_WORDS = re.compile(r"\b(t|ton|tons|tonne|tonnes|st)\b")
+
+
+def is_dollar_unit(raw_unit: str | None, raw_value: str | None = None) -> bool:
+    """Old assay sheets give gold as a dollar value per ton ('$', 'Value', '$ per ton')."""
+    u = (raw_unit or "").strip().lower()
+    v = (raw_value or "").strip()
+    return "$" in u or bool(re.search(r"\b(dollars?|value|valeur)\b", u)) or v.startswith("$")
+
+
 def gold_unit_factor(raw_unit: str | None) -> float | None:
-    """Multiplier from the printed unit to g/t, or None if the unit is not recognised."""
-    if raw_unit is None:
+    """Multiplier from the printed unit to g/t, or None if the unit is not recognised.
+
+    Ounces per ton are troy ounces per short ton, the North American convention of the period;
+    long headers such as "ASSAY, OUNCES GOLD PER TON (ONCES D'OR PAR TONNE)" are read by their words.
+    """
+    if raw_unit is None or is_dollar_unit(raw_unit):
         return None
+    words = re.sub(r"[^a-zà-ÿ/]+", " ", raw_unit.lower())
     u = re.sub(r"[\s.()]", "", raw_unit.lower())
     u = u.replace("au", "")
     if re.fullmatch(r"oz/?(t|ton|st|shortton)|ozpert(on)?|oz", u):
@@ -120,6 +137,13 @@ def gold_unit_factor(raw_unit: str | None) -> float | None:
         return 1 / 1000
     if u in {"g/t", "g/mt", "gpt", "g/tm", "ppm", "gm/t", "grams/t", "g/tonne"}:
         return 1.0
+    if re.search(r"g/t|\bgrams?\b|\bgrammes?\b|\bppm\b|\bppb\b", words):
+        return None  # a header naming two units (e.g. "g/t (oz/t)") is ambiguous: leave it to a reviewer
+    has_ton = bool(_TON_WORDS.search(words.replace("/", " ")))
+    if _OZ_WORDS.search(words.replace("/", " ")) and has_ton:
+        return OZ_PER_TON_TO_GPT
+    if _DWT_WORDS.search(words.replace("/", " ")) and has_ton:
+        return DWT_PER_TON_TO_GPT
     return None
 
 
@@ -127,7 +151,7 @@ def normalize_gold(raw_value: str | None, raw_unit: str | None, lang: Lang = "un
     if raw_value is None or not raw_value.strip():
         return GoldValue(None, False, None, ["missing"])
     v = raw_value.strip()
-    if _BELOW_WORDS.match(v):
+    if _BELOW_WORDS.match(v.rstrip(".")) or _BELOW_WORDS.match(v):
         return GoldValue(None, True, None, [f"below detection as printed: {v!r}"])
     factor = gold_unit_factor(raw_unit)
     if v.startswith("<"):
@@ -135,6 +159,8 @@ def normalize_gold(raw_value: str | None, raw_unit: str | None, lang: Lang = "un
         if limit.value is None or factor is None:
             return GoldValue(None, True, None, ["below detection; limit not convertible", *limit.reasons])
         return GoldValue(None, True, limit.value * factor)
+    if is_dollar_unit(raw_unit, v):
+        return GoldValue(None, False, None, ["gold given as a dollar value per ton; not converted"])
     num = parse_number(v, lang)
     if num.value is None:
         return GoldValue(None, False, None, num.reasons)
