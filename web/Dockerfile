@@ -1,5 +1,6 @@
 # Carotte web app (Next.js standalone build).
-FROM node:22-slim AS build
+# Debian 13 base: Next 16's native compiler needs a newer glibc than Debian 12 (2.36) provides.
+FROM node:22-trixie-slim AS build
 WORKDIR /web
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -9,7 +10,7 @@ ARG CAROTTE_API=http://api:8000
 ENV CAROTTE_API=$CAROTTE_API NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-FROM node:22-slim
+FROM node:22-trixie-slim
 WORKDIR /web
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build /web/.next/standalone ./
