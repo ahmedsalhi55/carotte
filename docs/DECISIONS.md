@@ -78,3 +78,39 @@ Format: decision · alternatives · why.
 - **Decision:** for each report in the target set, extract every page of a few selected holes (default 3), chosen among holes SIGÉOM also lists, and spread across eras and scan quality. A whole report is extracted only when it is small.
 - **Alternatives:** extract every flagged page of 40 reports (measured projection: about 1,800 calls, 13 h of model time, $69 API-equivalent); fewer reports.
 - **Why:** 1,800 calls cannot fit in a Pro plan shared with daily use. The evaluation is per hole (25–40 gold holes). Holes that SIGÉOM also lists get the automatic length/azimuth/dip check for free. The brief favours diversity over volume.
+
+## ADR-017 A fully local extraction backend (no key, no internet)
+- **Decision:** `EXTRACTOR_BACKEND=ollama` runs page extraction with a local vision model (default `qwen3-vl:4b`, fits a 6 GB GPU), with the same prompt rules, the same JSON Schema (Ollama `format`) and the same ledger as `claude_cli`. Results carry their backend and model; metrics are reported per backend, never mixed.
+- **Alternatives:** Claude only; a cloud OCR service.
+- **Why:** the operator asked that the product analyse documents without anyone supplying an API key, and a company would want nothing to leave its network. Claude (through the Pro login) stays the measured high-accuracy option. The local model's accuracy has to be measured before it is recommended for any field.
+
+## ADR-018 Evidence viewer shows page images rendered by the API (not pdf.js)
+- **Decision:** the API renders the requested page from the local PDF (`/api/documents/{doc}/pages/{n}.png`, cached), and the browser overlays the evidence box, converted from PDF points.
+- **Alternatives:** pdf.js in the browser (the brief's default).
+- **Why:** the PDF never has to be shipped to the browser, and the same component works whether or not scans may be shown (ADR-006). The bounding boxes are already in PDF points, so the overlay is one division.
+
+## ADR-019 Geology base map through a cached tile proxy
+- **Decision:** `/api/tiles/geology/{z}/{x}/{y}.png` serves SIGÉOM WMS tiles (regional geology and faults) from a disk cache, fetched once through the polite client. `carotte tiles` pre-fills the 110 AOI tiles (zoom 8–13); the map overzooms beyond 13.
+- **Why:** verified 2026-12-14: the WMS returns 403 to any request carrying an `Origin` header, so a browser cannot use it directly. The licence in its capabilities is CC-BY 4.0, so cached tiles may be served with attribution.
+
+## ADR-020 Web stack and visual identity
+- **Decision:** Next.js 16 App Router (client pages) talking to the FastAPI JSON API through a rewrite (one origin). Tailwind 4 tokens: paper, ink, core grey, one oxide accent, three status colours. IBM Plex Sans and IBM Plex Mono (tabular figures) are bundled with `@fontsource`, so no request goes to a font CDN. No gradients, no illustrations, no hype wording.
+- **Why:** a geologist reads dense tables. Calm typography with aligned numbers and status colours that mean one thing each is what makes values easy to check. The operator asked for no generic "AI" look.
+
+## ADR-021 The review layer is the gold-set mechanism
+- **Decision:** gold holes are verified in the normal review screen. Approved = the machine was right; edited field = wrong (the edit log keeps original and correction); rejected = misread or invented row. `carotte eval` computes accuracy from these. Metrics stay "provisional" until every gold hole is fully reviewed.
+- **Alternatives:** a separate gold-entry form.
+- **Why:** one workflow, the same keyboard shortcuts, and every metric is traceable to a logged human decision. Limitation: recall needs a way to add a row the model missed. Not built yet, and reported as not measurable.
+
+## ADR-022 Nested sub-units are information, partial overlaps are warnings
+- **Decision:** an interval entirely inside an earlier, longer interval of the same hole is flagged `nested_interval` (info). An interval that starts inside one and ends outside it is `overlapping_interval` (warning).
+- **Why:** geologists log minor features (a vein, a fault) inside a host unit. In the sample, 26 of 28 "overlaps" were such sub-units. Warning on them would bury the real problems.
+
+## ADR-023 Depth unit proposed from the SIGÉOM length, never silently
+- **Decision:** if no unit is printed for a matched hole, the match stage proposes the unit (ft or m) that makes the deepest printed depth agree with the SIGÉOM length within 2 %, if exactly one does. It is stored in `unit_overrides` (source `sigeom_length`), flagged on every row, shown as a banner to confirm, and that hole's length check is `excluded` from the metric.
+- **Why:** old continuation sheets rarely repeat the unit (5 of 10 sample pages print none). Two independent sources agreeing is evidence, but it is not a printed value, so a person must confirm it, and the circular comparison is not counted.
+
+## ADR-024 Telemetry is local tables, not a service
+- **Decision:** `runs` and `run_events` in DuckDB record every command, per-document durations and errors. The Operations page reads them together with the usage ledger.
+- **Alternatives:** OpenTelemetry to a collector; a hosted analytics service.
+- **Why:** nothing leaves the machine, which matches the private-deployment pitch, and SQL over two tables answers the questions an operator asks (throughput, failures, model usage). An OTel exporter can be added later behind the same `track()` calls.

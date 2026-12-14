@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.8"
+      - run: uv python install 3.12
+      - run: uv sync --frozen
+      - name: Guard: no API key anywhere
+        run: |
+          if grep -rnE "ANTHROPIC_API_KEY\s*=\s*[^ ]" --include='*.py' --include='*.ts' --include='*.tsx' --include='*.yml' --include='*.toml' --include='.env*' . | grep -v "\.env\.example" ; then
+            echo "ANTHROPIC_API_KEY is assigned somewhere"; exit 1; fi
+      - run: uv run ruff check src tests scripts
+      - run: uv run ruff format --check src tests scripts
+      - run: uv run mypy
+      - run: uv run pytest
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build

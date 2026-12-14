@@ -1,43 +1,109 @@
 # Carotte
 
-Carotte turns Quebec's public historical exploration reports (GM statutory work reports in
-SIGÉOM / EXAMINE) for the Val-d'Or – Bourlamaque area into drill-hole tables: collar, survey,
-lithology, assay. Every value is traceable to its page. A geologist reviews the tables, then
-exports them as CSV or GeoPackage.
+Carotte turns Quebec's public historical exploration reports (GM statutory work reports in SIGÉOM /
+EXAMINE) for the Val-d'Or – Bourlamaque area into drill-hole tables (collar, survey, lithology, assay)
+where every value links to the printed line it came from. A geologist reviews flagged rows with the
+keyboard, then exports plain CSV and GeoPackage for modelling software.
 
 *Independent project, not affiliated with any mining company.*
 
-## Status
+![Map of the area: SIGÉOM regional geology, 9,025 SIGÉOM drill holes, extracted holes by status](docs/img/map.jpg)
 
-Phase 0 (recon) is done: see [docs/RECON.md](docs/RECON.md). Phase 1 is in progress: the pipeline up to `extract` is built and tested offline, but has not run on a real page yet,
-so there are no accuracy numbers yet.
+## What it does
 
-## Run
+- **Reads** a scanned report page by page. The model only *transcribes* (values as printed, with the
+  printed row as evidence). Code converts units: feet and the French `pi` to metres, oz/t and dwt/t
+  to g/t from unit definitions, ppb, French decimal commas, compass bearings. `Trace`, `Nil` and
+  `<0.01` stay below detection and are never turned into 0.
+- **Flags instead of guessing**: a missing depth unit, from ≥ to, overlaps (nested sub-units are
+  told apart from real overlaps), depths beyond the hole length, Au over 100 g/t, local mine grids
+  (never converted).
+- **Checks against SIGÉOM** automatically: each hole is linked to its SIGÉOM record and its length
+  (1 %), azimuth and dip (2°) compared. SIGÉOM collar coordinates are used for matched holes.
+- **Shows the evidence**: in the hole view, clicking a value opens the source page with the row
+  outlined.
+- **Reviews and exports**: approve, edit or reject rows (`j`/`k`/`a`/`x`/`e`/`u`). Every action is
+  logged with the original value. Export `collar.csv`, `survey.csv`, `lithology.csv`, `assay.csv`,
+  `collars.gpkg` and `metadata.json`.
+- **Runs locally**: extraction through Claude Code on a Pro login (`claude -p`) or fully local with a
+  vision model in Ollama (no key, no internet). Local telemetry records every run (Operations page).
+
+## Results so far
+
+From `uv run carotte eval` (file `eval/results.json`). **Provisional**: the gold set has not yet
+been verified by a person, so there are no field-accuracy numbers yet.
+
+| Check | Result | n |
+|---|---|---|
+| Extracted holes matched to a SIGÉOM record | 100 % | 7 |
+| Hole length within 1 % of SIGÉOM | 100 % (0.07–0.58 %) | 4 comparable |
+| Azimuth / dip within 2° of SIGÉOM | 100 % | 1 comparable |
+| Field accuracy (gold set) | not yet verified | 0 of 6 gold holes |
+| Model time per page (Claude Code, Pro) | 25–29 s | 10 pages |
+| API-equivalent cost per page (estimate from `claude -p`) | $0.006 (Haiku) – $0.068 (Sonnet) | 10 pages |
+
+The sample is small (10 pages from 5 reports). These numbers show the pipeline works end to end,
+not that it is accurate at scale.
+
+## Run it
+
+Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), Node 22. For extraction: the
+Claude Code CLI logged in with a Claude subscription, or [Ollama](https://ollama.com) with
+`ollama pull qwen3-vl:4b`. Never set `ANTHROPIC_API_KEY`: Carotte refuses to start if it is set.
 
 ```bash
 uv sync
-uv run carotte refdata                                  # SIGÉOM datasets + data/aoi.geojson
-uv run carotte acquire --list sample_data/recon_sample.csv
-uv run python scripts/recon_counts.py                   # reproduces the RECON numbers
-uv run pytest && uv run mypy && uv run ruff check src tests
+cp .env.example .env                 # then edit: backend, models, call cap, contact e-mail
+uv run carotte refdata               # SIGÉOM datasets (CC-BY 4.0) + AOI + 9,025 holes
+uv run carotte tiles                 # geology base-map tiles for the AOI (110 tiles, ~4 min)
+uv run carotte all --limit 5         # acquire → triage → ocr → extract → normalize → validate → match → export
+uv run carotte status                # what is in the store
+uv run carotte eval                  # every metric, written to eval/results.json
 ```
 
-Configuration goes in `.env` (copy `.env.example`). `ANTHROPIC_API_KEY` must not be set; Carotte
-refuses to start if it is.
+App (two terminals):
 
-## Data and licences
+```bash
+uv run uvicorn carotte.api.app:app --port 8000
+cd web && npm install && npm run dev  # http://localhost:3000
+```
 
-- SIGÉOM drill holes and EXAMINE footprints: CC-BY 4.0. Contains data from SIGÉOM, Ministère des
-  Ressources naturelles et des Forêts du Québec, published on Données Québec under CC-BY 4.0.
-- The report scans themselves have no open licence. They are downloaded for local analysis and
-  are not redistributed in this repository. Details: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
+Or with Docker: `docker compose up` (the pipeline runs on the host; the containers serve the API and
+the app over `./data`).
+
+Tests and checks: `uv run pytest`, `uv run mypy`, `uv run ruff check src tests`,
+`cd web && npm run lint && npm run typecheck && npm run build`.
 
 ## Limitations
 
-Written as they are found. So far:
+- **Accuracy is not established yet.** Field metrics need the gold set verified by a person, and
+  recall (rows the model missed) cannot be measured until missed rows can be added in review.
+- **The existing OCR is poor on tables.** Evidence boxes are found for 78 % of lithology rows but
+  only 10 % of assay rows. Those rows show the printed text and the page instead of an outline.
+- **Depth units are often missing** on continuation sheets. They are carried from other pages or
+  proposed from the SIGÉOM length, always flagged for confirmation, and otherwise left empty.
+- **Local mine grids are never converted.** Matched holes use SIGÉOM collars; unmatched holes have
+  no map position.
+- **Page triage is a keyword heuristic**, unvalidated and over-inclusive (it labelled report prose
+  as logs on one sample report).
+- **Cost**: one model call per page. Extracting 40 whole reports would take about 1,800 calls, so
+  the plan is to extract selected holes (ADR-016).
+- **The interface is only partly translated into French** (navigation, actions and panels are;
+  some table headers are not yet).
+- **Q&A over the reports is not built.**
 
-- The PDFs' existing OCR text is unreliable inside tables, so values must be read from the page
-  image and checked.
-- Many old collars are in local mine grids. Carotte does not convert unknown grids; it takes
-  coordinates from the matching SIGÉOM record when there is one.
-- 61% of SIGÉOM collars in the area have an undetermined location precision.
+## Data and licences
+
+- SIGÉOM drill holes, EXAMINE footprints and the SIGÉOM geology WMS: CC-BY 4.0. Contains data from
+  SIGÉOM, Ministère des Ressources naturelles et des Forêts du Québec, published on Données Québec
+  under CC-BY 4.0.
+- The report scans have no open licence. They are downloaded for local analysis only and are not in
+  this repository or any public demo; the app links to the official copy on gq.mines.gouv.qc.ca.
+
+## Documentation
+
+[docs/RECON.md](docs/RECON.md) (sources and sample) ·
+[docs/DECISIONS.md](docs/DECISIONS.md) (24 decisions) ·
+[docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) ·
+[docs/LEARNING.md](docs/LEARNING.md) (how each part works, glossary, interview questions) ·
+[PROGRESS.md](PROGRESS.md)

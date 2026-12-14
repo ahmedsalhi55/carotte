@@ -1,0 +1,27 @@
+# Full local stack: `docker compose up`, then open http://localhost:3000
+# Reference data and reports live in ./data (build it with `uv run carotte all --limit 5`
+# on the host first; extraction needs the host's Claude CLI login or a local Ollama).
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      DATA_DIR: /app/data
+      OLLAMA_HOST: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/app/data
+      - ./eval:/app/eval
+    ports:
+      - "8000:8000"
+  web:
+    build:
+      context: ./web
+      args:
+        CAROTTE_API: http://api:8000
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"

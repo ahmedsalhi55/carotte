@@ -8,7 +8,7 @@ import {
   ScaleControl,
   setWorkerUrl,
 } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { HoleSummary } from "@/lib/types";
 
@@ -37,14 +37,32 @@ interface Props {
 export function HoleMap({ holes, sigeom, aoi, showGeology, selected, onSelect }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
+  const mounted = useRef(false);
   const [ready, setReady] = useState(false);
+
+  // React (dev mode, and route Activity) runs mount effects twice: mount, cleanup, mount.
+  // Removing the map in the first cleanup releases MapLibre's shared worker pool, and the
+  // next map then waits forever for workers that were shut down (its style never loads).
+  // So removal waits one tick, and an immediate remount keeps the same map.
+  const scheduleRemoval = useCallback(() => {
+    mounted.current = false;
+    const m = map.current;
+    setTimeout(() => {
+      if (!mounted.current && m && map.current === m) {
+        m.remove();
+        map.current = null;
+        setReady(false);
+      }
+    }, 0);
+  }, []);
   const onSelectRef = useRef(onSelect);
   useEffect(() => {
     onSelectRef.current = onSelect;
   }, [onSelect]);
 
   useEffect(() => {
-    if (!box.current || map.current) return;
+    mounted.current = true;
+    if (!box.current || map.current) return scheduleRemoval;
     const m = new MLMap({
       container: box.current,
       style: {
@@ -64,23 +82,27 @@ export function HoleMap({ holes, sigeom, aoi, showGeology, selected, onSelect }:
           { id: "geology", type: "raster", source: "geology", paint: { "raster-opacity": 0.42, "raster-saturation": -0.25 } },
         ],
       },
-      // The AOI (src/carotte/aoi.py): lon -77.95..-77.55, lat 48.00..48.20
-      bounds: [
-        [-77.95, 48.0],
-        [-77.55, 48.2],
-      ],
-      fitBoundsOptions: { padding: 24 },
+      center: [-77.75, 48.1],
+      zoom: 10,
       attributionControl: { compact: true },
     });
     m.addControl(new NavigationControl({ showCompass: false }), "top-right");
     m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
-    m.on("style.load", () => setReady(true));
+    m.on("style.load", () => {
+      // Fit the AOI (src/carotte/aoi.py) once the container has its final size.
+      m.resize();
+      m.fitBounds(
+        [
+          [-77.95, 48.0],
+          [-77.55, 48.2],
+        ],
+        { padding: 24, animate: false },
+      );
+      setReady(true);
+    });
     map.current = m;
-    return () => {
-      m.remove();
-      map.current = null;
-    };
-  }, []);
+    return scheduleRemoval;
+  }, [scheduleRemoval]);
 
   // Data layers.
   useEffect(() => {
