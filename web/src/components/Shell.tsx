@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
+import { DEMO } from "@/lib/demo";
 import { useI18n, type StringKey } from "@/lib/i18n";
 
 const NAV: { href: string; key: StringKey }[] = [
@@ -91,6 +92,12 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-auto">
+        {DEMO ? (
+          <div className="border-b border-amber/30 bg-amber-soft px-6 py-1.5 text-[12px] text-amber">
+            Read-only public demo with precomputed data from public reports. Scans are not included: evidence links open
+            the official copies. Reviewing, editing and live questions work on a local installation.
+          </div>
+        ) : null}
         <Suspense fallback={<div className="p-6 text-[13px] text-ink-3">{t("loading")}</div>}>{children}</Suspense>
       </main>
     </div>

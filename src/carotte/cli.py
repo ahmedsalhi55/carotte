@@ -329,6 +329,16 @@ def run_eval() -> None:
 
 
 @app.command()
+def demo(out: Path = typer.Option(Path("web/public/demo"), "--out")) -> None:
+    """Snapshot the app's data for a read-only public demo (no backend, no scans)."""
+    from carotte.demo import build_demo
+
+    counts = build_demo(get_settings(), out)
+    typer.echo(f"{out}: " + " ".join(f"{k}={v}" for k, v in counts.items()))
+    typer.echo("Build the demo app with: cd web && NEXT_PUBLIC_DEMO=1 npm run build")
+
+
+@app.command()
 def status() -> None:
     """Show what is in the store: documents, pages, holes, flags, checks, recent runs."""
     import json

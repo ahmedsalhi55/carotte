@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { PageHeader } from "@/components/Shell";
+import { DEMO } from "@/lib/demo";
 import { useI18n } from "@/lib/i18n";
 
 const FILES: [string, string][] = [
@@ -21,6 +22,13 @@ export default function ExportPage() {
   const [err, setErr] = useState<string | null>(null);
 
   const run = async () => {
+    if (DEMO) {
+      const a = document.createElement("a");
+      a.href = "/demo/carotte_export.zip";
+      a.download = "carotte_demo_export.zip";
+      a.click();
+      return;
+    }
     setBusy(true);
     setErr(null);
     try {

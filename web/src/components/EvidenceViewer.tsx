@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { getJson } from "@/lib/api";
 import { examineUrl } from "@/lib/format";
+import { DEMO } from "@/lib/demo";
 import { useI18n } from "@/lib/i18n";
 
 interface Props {
@@ -32,6 +33,7 @@ export function EvidenceViewer({ docId, page, pages, bbox, evidence, label, onPa
   const size = sized?.key === pageKey ? sized : null;
 
   useEffect(() => {
+    if (DEMO) return;
     let alive = true;
     getJson<{ width_pt: number; height_pt: number }>(
       `/api/documents/${encodeURIComponent(docId)}/pages/${page}/size`,
@@ -100,6 +102,22 @@ export function EvidenceViewer({ docId, page, pages, bbox, evidence, label, onPa
           </a>
         </div>
       </div>
+      {DEMO ? (
+        <div className="flex min-h-0 flex-1 flex-col items-start gap-3 overflow-auto bg-[#e9e6df] p-5 text-[13px] text-ink-2">
+          <p>
+            The public demo does not include the scans (they are not open-licensed). The value below is the row exactly
+            as printed on page {page}. Open the official copy to see it on the scan.
+          </p>
+          <a
+            href={examineUrl(docId)}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-[3px] border border-rule bg-panel px-2.5 py-1 text-ink hover:border-ink-3"
+          >
+            {docId}, page {page} on EXAMINE ↗
+          </a>
+        </div>
+      ) : (
       <div className="min-h-0 flex-1 overflow-auto bg-[#e9e6df] p-3">
         <div className={`relative mx-auto bg-white shadow-[0_0_0_1px_#dedad1] ${zoom ? "w-[160%]" : "w-full"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- dynamic local page image */}
@@ -113,6 +131,7 @@ export function EvidenceViewer({ docId, page, pages, bbox, evidence, label, onPa
           ) : null}
         </div>
       </div>
+      )}
       <div className="border-t border-rule bg-panel px-3 py-2 text-[12.5px]">
         {label ? <div className="mb-1 text-ink-3">{label}</div> : null}
         {locateNote && !bbox && evidence ? <div className="mb-1 text-[12px] text-amber">{t("hole.noBox")}</div> : null}

@@ -10,11 +10,12 @@ import {
 } from "maplibre-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { DEMO } from "@/lib/demo";
 import type { HoleSummary } from "@/lib/types";
 
 // SIGÉOM regional geology, served by the Carotte API from a disk cache: the WMS itself refuses
 // browser requests (403 when an Origin header is present). See src/carotte/sources/wms.py.
-const GEOLOGY_TILES = "/api/tiles/geology/{z}/{x}/{y}.png";
+const GEOLOGY_TILES = DEMO ? "/demo/tiles/{z}/{x}/{y}.png" : "/api/tiles/geology/{z}/{x}/{y}.png";
 
 // The worker file is copied into public/ by scripts/copy-maplibre-worker.mjs.
 if (typeof window !== "undefined") setWorkerUrl(`${window.location.origin}/maplibre-gl-worker.mjs`);
