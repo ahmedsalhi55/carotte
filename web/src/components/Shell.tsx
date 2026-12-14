@@ -10,6 +10,7 @@ const NAV: { href: string; key: StringKey }[] = [
   { href: "/", key: "nav.map" },
   { href: "/holes", key: "nav.holes" },
   { href: "/review", key: "nav.review" },
+  { href: "/ask", key: "nav.ask" },
   { href: "/documents", key: "nav.documents" },
   { href: "/operations", key: "nav.operations" },
   { href: "/evaluation", key: "nav.evaluation" },

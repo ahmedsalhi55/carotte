@@ -217,6 +217,68 @@ def translate(
     typer.echo(" ".join(f"{k}={v}" for k, v in c.items()) + f" (model {s.ollama_model})")
 
 
+@app.command()
+def index(
+    embed: bool = typer.Option(True, "--embed/--no-embed", help="Also compute local embeddings."),
+) -> None:
+    """Build the Q&A index: page-text chunks (BM25) and local multilingual embeddings."""
+    from carotte.qa.index import EmbedUnavailableError, build_chunks, build_embeddings
+    from carotte.qa.service import make_embedder
+    from carotte.qa.sql import ensure_views
+
+    s = get_settings()
+    with connect(s.data_dir) as con, track(con, "index", {"embed": embed}) as run:
+        ensure_views(con)
+        n = build_chunks(con)
+        typer.echo(f"{n} chunks indexed for BM25")
+        done = 0
+        if embed:
+            try:
+                done = build_embeddings(con, make_embedder(s))
+                typer.echo(f"{done} chunks embedded with {s.ollama_embed_model}")
+            except EmbedUnavailableError as exc:
+                typer.secho(
+                    f"embeddings skipped: {exc}. Retrieval will use BM25 only.", fg=typer.colors.YELLOW
+                )
+        run.event("index", "done", detail={"chunks": n, "embedded": done})
+
+
+@app.command()
+def ask(question: str = typer.Argument(..., help="A question in English or French.")) -> None:
+    """Answer a question from the indexed reports and extracted tables, with citations."""
+    from carotte.qa.answer import ask as answer
+    from carotte.qa.index import Retriever
+    from carotte.qa.service import make_embedder, make_llm
+
+    s = get_settings()
+    with connect(s.data_dir) as con:
+        a = answer(question, con, Retriever(con, make_embedder(s)), make_llm(s))
+    typer.echo(a.answer)
+    for c in a.citations:
+        typer.echo(f"  [{c.doc_id}, p. {c.page}] {c.snippet}")
+    if a.sql:
+        typer.echo(f"SQL: {a.sql}")
+    typer.echo(f"({a.mode}; retrieval {a.retrieval or '-'}; {a.backend}{'; ' + a.note if a.note else ''})")
+
+
+@app.command(name="qa-eval")
+def qa_eval(
+    answers: bool = typer.Option(True, "--answers/--no-answers", help="Also generate answers."),
+) -> None:
+    """Score Q&A on eval/qa_testset.json: retrieval hit@k, cited and correct answers, not-found."""
+    from carotte.qa.evaluate import run
+    from carotte.qa.index import Retriever
+    from carotte.qa.service import make_embedder, make_llm
+
+    s = get_settings()
+    with connect(s.data_dir) as con, track(con, "qa-eval", {"answers": answers}) as tr:
+        r = run(con, Retriever(con, make_embedder(s)), make_llm(s) if answers else None)
+        tr.event("qa-eval", "done", detail=r["overall"])
+    typer.echo(f"retrieval: {r['retrieval_method']}   answers: {r['answer_backend'] or '-'}")
+    for scope, vals in [("overall", r["overall"]), *[(f"  {k}", v) for k, v in r["by_language"].items()]]:
+        typer.echo(f"{scope:<10} " + "  ".join(f"{k}={v}" for k, v in vals.items()))
+
+
 @app.command(name="gold-select")
 def gold_select(target: int = typer.Option(30, "--target", help="Number of gold holes (25-40).")) -> None:
     """Choose the gold-set holes (stratified by era and scan quality) for human verification."""

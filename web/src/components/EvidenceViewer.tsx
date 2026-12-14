@@ -14,11 +14,13 @@ interface Props {
   evidence: string | null;
   label?: string;
   onPage: (p: number) => void;
+  /** Show the "row not located" note when there is no box (row evidence only). */
+  locateNote?: boolean;
 }
 
 /** The source page with the evidence row outlined. Page images are rendered locally from
  *  the downloaded PDF by the API; they are never published (ADR-006). */
-export function EvidenceViewer({ docId, page, pages, bbox, evidence, label, onPage }: Props) {
+export function EvidenceViewer({ docId, page, pages, bbox, evidence, label, onPage, locateNote = true }: Props) {
   const { t } = useI18n();
   const [zoom, setZoom] = useState(false);
   const src = `/api/documents/${encodeURIComponent(docId)}/pages/${page}.png?dpi=${zoom ? 170 : 110}`;
@@ -113,7 +115,7 @@ export function EvidenceViewer({ docId, page, pages, bbox, evidence, label, onPa
       </div>
       <div className="border-t border-rule bg-panel px-3 py-2 text-[12.5px]">
         {label ? <div className="mb-1 text-ink-3">{label}</div> : null}
-        {!bbox && evidence ? <div className="mb-1 text-[12px] text-amber">{t("hole.noBox")}</div> : null}
+        {locateNote && !bbox && evidence ? <div className="mb-1 text-[12px] text-amber">{t("hole.noBox")}</div> : null}
         <div className="num whitespace-pre-wrap rounded-[3px] bg-quartz px-2 py-1.5 text-[12.5px]">
           {evidence ?? "—"}
         </div>

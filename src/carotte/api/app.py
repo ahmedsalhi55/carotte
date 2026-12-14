@@ -581,6 +581,61 @@ def make_export(include: Literal["approved", "all"] = "all") -> Response:
     )
 
 
+# --- Q&A -------------------------------------------------------------------------------
+
+_retriever_cache: dict[str, Any] = {}
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+
+
+@app.post("/api/ask")
+def ask_question(body: AskIn) -> dict[str, Any]:
+    """Answer from the indexed pages (cited) or, for numbers, from the extracted tables (SQL shown)."""
+    from dataclasses import asdict
+
+    from carotte.qa.answer import ask
+    from carotte.qa.index import Retriever
+    from carotte.qa.llm import LlmError
+    from carotte.qa.service import make_embedder, make_llm
+    from carotte.qa.sql import ensure_views
+
+    s = settings()
+    with _write_lock, db() as con:
+        state = con.execute(
+            "select (select count(*) from qa_chunks), (select count(*) from qa_embeddings)"
+        ).fetchone()
+        if not state or not state[0]:
+            raise HTTPException(409, "The Q&A index is empty: run `uv run carotte index` first.")
+        ensure_views(con)
+        key = f"{s.data_dir}|{state[0]}|{state[1]}"
+        retriever = _retriever_cache.get(key)
+        if retriever is None:
+            _retriever_cache.clear()
+            retriever = _retriever_cache.setdefault(key, Retriever(con, make_embedder(s)))
+        retriever.con = con
+        try:
+            answer = ask(body.question.strip(), con, retriever, make_llm(s))
+        except LlmError as exc:
+            raise HTTPException(503, f"The answer model is not available: {exc}") from exc
+    out = asdict(answer)
+    out["rows"] = [
+        [v if isinstance(v, int | float | str | bool) or v is None else str(v) for v in r]
+        for r in out["rows"]
+    ]
+    return out
+
+
+@app.get("/api/ask/examples")
+def ask_examples() -> list[dict[str, str]]:
+    path = Path("eval/qa_testset.json")
+    if not path.exists():
+        return []
+    qs = json.loads(path.read_text(encoding="utf-8"))["questions"]
+    return [{"lang": q["lang"], "question": q["question"]} for q in qs][:20]
+
+
 # --- evaluation (written by `carotte eval`) ---------------------------------------------
 
 

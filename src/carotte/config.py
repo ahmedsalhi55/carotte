@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     ollama_host: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:4b-instruct-2507-q4_K_M"  # text: triage, translation
     ollama_vision_model: str = "qwen3-vl:4b"  # page extraction when EXTRACTOR_BACKEND=ollama
+    ollama_embed_model: str = "snowflake-arctic-embed2"  # multilingual embeddings for Q&A
+    qa_backend: Literal["ollama", "claude_cli"] = "ollama"  # answers and text-to-SQL
     http_min_interval_s: float = 2.0
     data_dir: Path = Path("data")
 

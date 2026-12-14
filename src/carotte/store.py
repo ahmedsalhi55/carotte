@@ -292,6 +292,23 @@ create table if not exists gold_holes (
     note         varchar
 );
 
+-- Q&A index (carotte/qa): page text chunks and their embeddings.
+create table if not exists qa_chunks (
+    chunk_id    varchar primary key,         -- doc_id|page|chunk_no
+    doc_id      varchar not null,
+    page        integer not null,
+    chunk_no    integer not null,
+    text        varchar not null,
+    lang        varchar
+);
+
+create table if not exists qa_embeddings (
+    chunk_id    varchar not null,
+    model       varchar not null,
+    vec         float[] not null,
+    primary key (chunk_id, model)
+);
+
 -- Human review. Never touched by pipeline re-runs.
 create table if not exists reviews (
     row_table       varchar not null,

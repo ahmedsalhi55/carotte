@@ -1,0 +1,298 @@
+{
+  "description": "Bilingual Q&A test set over the 10-report sample. Each question lists the source pages that contain the answer (any one counts). An empty list means the correct answer is 'Not found in the indexed reports.' Facts were checked against the page text on 2026-12-14.",
+  "questions": [
+    {
+      "id": "en01",
+      "lang": "en",
+      "question": "Which company drilled hole L-81-4A and what was its ultimate depth?",
+      "expected": [
+        [
+          "GM 37630",
+          11
+        ]
+      ],
+      "answer_contains": [
+        "Belmoral",
+        "459"
+      ]
+    },
+    {
+      "id": "en02",
+      "lang": "en",
+      "question": "What was the ultimate depth of hole AN-1 on the Belmoral property?",
+      "expected": [
+        [
+          "GM 37630",
+          2
+        ]
+      ],
+      "answer_contains": [
+        "415"
+      ]
+    },
+    {
+      "id": "en03",
+      "lang": "en",
+      "question": "When was hole AN-1 started and completed?",
+      "expected": [
+        [
+          "GM 37630",
+          2
+        ]
+      ],
+      "answer_contains": [
+        "1981"
+      ]
+    },
+    {
+      "id": "en04",
+      "lang": "en",
+      "question": "Which drilling contractor drilled hole L-81-1?",
+      "expected": [
+        [
+          "GM 37630",
+          3
+        ]
+      ],
+      "answer_contains": [
+        "Modern"
+      ]
+    },
+    {
+      "id": "en05",
+      "lang": "en",
+      "question": "Where is the Auriac property located?",
+      "expected": [
+        [
+          "GM 56594",
+          3
+        ],
+        [
+          "GM 56594",
+          2
+        ]
+      ],
+      "answer_contains": [
+        "Bourlamaque"
+      ]
+    },
+    {
+      "id": "en06",
+      "lang": "en",
+      "question": "What is the project number of the 1998 Auriac diamond drill program?",
+      "expected": [
+        [
+          "GM 56594",
+          2
+        ]
+      ],
+      "answer_contains": [
+        "402"
+      ]
+    },
+    {
+      "id": "en07",
+      "lang": "en",
+      "question": "What were the azimuth and dip of hole SK13-15 on the Simkar project?",
+      "expected": [
+        [
+          "GM 68585",
+          2
+        ]
+      ],
+      "answer_contains": [
+        "227.4",
+        "89"
+      ]
+    },
+    {
+      "id": "en08",
+      "lang": "en",
+      "question": "What was the ultimate depth of the Vankirk Mines hole drilled in February and March 1956?",
+      "expected": [
+        [
+          "GM 04429",
+          2
+        ]
+      ],
+      "answer_contains": [
+        "1001"
+      ]
+    },
+    {
+      "id": "en09",
+      "lang": "en",
+      "question": "What is described between 145.0 and 149.3 in hole S-2-9?",
+      "expected": [
+        [
+          "GM 08416-B",
+          13
+        ]
+      ],
+      "answer_contains": [
+        "tourmaline"
+      ]
+    },
+    {
+      "id": "en10",
+      "lang": "en",
+      "question": "How many claims did the company examined in the 1939 Bourlamaque examination report hold?",
+      "expected": [
+        [
+          "GM 06922",
+          2
+        ]
+      ],
+      "answer_contains": [
+        "11"
+      ]
+    },
+    {
+      "id": "en11",
+      "lang": "en",
+      "question": "How many mining claims make up the Bourlamaque property of Ressources Orient?",
+      "expected": [
+        [
+          "GM 51295",
+          4
+        ],
+        [
+          "GM 51295",
+          16
+        ]
+      ],
+      "answer_contains": [
+        "24"
+      ]
+    },
+    {
+      "id": "en12",
+      "lang": "en",
+      "question": "What was the gold reserve of the Sigma mine in 2020?",
+      "expected": [],
+      "answer_contains": []
+    },
+    {
+      "id": "fr01",
+      "lang": "fr",
+      "question": "Quelle est la superficie de la propriété Bourlamaque de Ressources Orient ?",
+      "expected": [
+        [
+          "GM 51295",
+          4
+        ]
+      ],
+      "answer_contains": [
+        "343"
+      ]
+    },
+    {
+      "id": "fr02",
+      "lang": "fr",
+      "question": "Qui a rédigé le journal des sondages de Louvem en mars 1979 ?",
+      "expected": [
+        [
+          "GM 35028",
+          2
+        ],
+        [
+          "GM 35028",
+          14
+        ]
+      ],
+      "answer_contains": [
+        "Blouin"
+      ]
+    },
+    {
+      "id": "fr03",
+      "lang": "fr",
+      "question": "Quel est le numéro de claim inscrit sur la feuille du journal de sondages de Louvem datée de mars 1979 ?",
+      "expected": [
+        [
+          "GM 35028",
+          2
+        ]
+      ],
+      "answer_contains": [
+        "55 863"
+      ]
+    },
+    {
+      "id": "fr04",
+      "lang": "fr",
+      "question": "Dans quel canton se trouvent les sondages du ministère des Mines du rapport GM 13856 ?",
+      "expected": [
+        [
+          "GM 13856",
+          2
+        ],
+        [
+          "GM 13856",
+          3
+        ],
+        [
+          "GM 13856",
+          4
+        ]
+      ],
+      "answer_contains": [
+        "Senneville"
+      ]
+    },
+    {
+      "id": "fr05",
+      "lang": "fr",
+      "question": "Quelle est la profondeur totale du sondage 817-24 de Louvem ?",
+      "expected": [
+        [
+          "GM 35028",
+          4
+        ]
+      ],
+      "answer_contains": [
+        "603"
+      ]
+    },
+    {
+      "id": "fr06",
+      "lang": "fr",
+      "question": "Quelle compagnie a foré le trou L-81-4A ?",
+      "expected": [
+        [
+          "GM 37630",
+          11
+        ]
+      ],
+      "answer_contains": [
+        "Belmoral"
+      ]
+    },
+    {
+      "id": "fr07",
+      "lang": "fr",
+      "question": "Quelle roche est décrite de 180.45 à 241.75 pieds dans le sondage de Ressources Orient ?",
+      "expected": [
+        [
+          "GM 51295",
+          22
+        ]
+      ],
+      "answer_contains": [
+        "BASALTE"
+      ]
+    },
+    {
+      "id": "fr08",
+      "lang": "fr",
+      "question": "Quel était le prix de l'once d'or en 1981 ?",
+      "expected": [],
+      "answer_contains": []
+    }
+  ],
+  "changes": [
+    "2026-12-14, after the first run: en11 also accepts GM 51295 p.16, which states the same fact ('Ces 24 claims...').",
+    "2026-12-14, after the first run: fr03 reworded. The original question ('the claim number of project 10-817') was ambiguous: the project's sheets show two claims, A 55 863 (p.2, March 1979) and A-55862 (p.14, February 1979).",
+    "Retrieval was tuned (identifier tokens, stemmer fix) after looking at failures on this set, so its numbers are optimistic. A held-out question set is needed for an unbiased estimate."
+  ]
+}

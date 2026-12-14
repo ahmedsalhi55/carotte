@@ -39,7 +39,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF", "PTH"]
-ignore = ["RUF001", "RUF002", "RUF003"]  # French text legitimately contains non-ASCII lookalikes
+ignore = ["RUF001", "RUF002", "RUF003", "SIM905"]  # French text has non-ASCII lookalikes; word lists read better as "...".split()
 
 [tool.mypy]
 python_version = "3.12"
