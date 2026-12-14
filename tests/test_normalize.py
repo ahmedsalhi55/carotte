@@ -284,3 +284,23 @@ def test_corrected_dip_reading_is_noted() -> None:
 @pytest.mark.parametrize(("raw", "expected"), [("953 feet.", 290.4744), ("230 pieds", 70.104)])
 def test_depth_suffix_words(raw: str, expected: float) -> None:
     assert depth_to_m(raw, "ft").value == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    ("raw", "feet"),
+    [
+        ("28½", 28.5),
+        ("37½'", 37.5),
+        ("28 1/2", 28.5),
+        ("92'2\"", 92 + 2 / 12),
+        ("8'6\"", 8.5),
+        ("125'9\"", 125.75),
+    ],
+)
+def test_half_feet_and_feet_inches(raw: str, feet: float) -> None:
+    assert depth_to_m(raw, "ft").value == pytest.approx(round(feet * 0.3048, 4))
+
+
+def test_feet_inches_on_a_metre_page_is_refused() -> None:
+    r = depth_to_m("92'2\"", "m")
+    assert r.value is None and "metres" in r.reasons[0]

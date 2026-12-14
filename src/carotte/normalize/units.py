@@ -78,10 +78,32 @@ def parse_depth_unit(raw: str | None) -> DepthUnit | None:
     return None
 
 
+_FEET_INCHES = re.compile(r"""^(\d+(?:\.\d+)?)\s*['’]\s*(\d+(?:\.\d+)?)\s*(?:"|”|''|in\.?)$""")
+_VULGAR = {"½": 0.5, "¼": 0.25, "¾": 0.75}
+
+
+def _depth_number(raw: str | None, lang: Lang) -> Parsed:
+    """The printed number, reading '28½', '28 1/2' and feet-and-inches (92'2" -> 92.1667 ft)."""
+    if raw is None:
+        return Parsed(None, ["missing"])
+    s = raw.strip()
+    fi = _FEET_INCHES.match(s)
+    if fi:
+        return Parsed(float(fi[1]) + float(fi[2]) / 12, ["feet_inches"])
+    s = _strip_depth_suffix(s) or ""
+    m = re.fullmatch(r"(\d+)\s*([½¼¾])", s) or re.fullmatch(r"(\d+)\s+([1-3])/([24])", s)
+    if m:
+        frac = _VULGAR[m[2]] if m.lastindex == 2 else int(m[2]) / int(m[3])
+        return Parsed(int(m[1]) + frac)
+    return parse_number(s, lang)
+
+
 def depth_to_m(raw: str | None, unit: DepthUnit | None, lang: Lang = "unknown") -> Parsed:
-    num = parse_number(_strip_depth_suffix(raw), lang)
+    num = _depth_number(raw, lang)
     if num.value is None:
         return num
+    if "feet_inches" in num.reasons and unit == "m":
+        return Parsed(None, [f"feet-and-inches value {raw!r} on a page in metres"])
     if unit is None:
         return Parsed(None, ["depth unit unknown"])
     factor = FOOT_M if unit == "ft" else 1.0
