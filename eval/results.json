@@ -1,0 +1,119 @@
+{
+  "status": "provisional",
+  "generated_at": "2026-12-14T15:00:51+00:00",
+  "pipeline_version": "0.1.0",
+  "gold_holes": 6,
+  "gold_verified": 0,
+  "sigeom_checks": [
+    {
+      "name": "Extracted holes matched to a SIGÉOM record",
+      "value": 100.0,
+      "n": 7,
+      "unit": "%",
+      "note": ""
+    },
+    {
+      "name": "Length within 1 %",
+      "value": 100.0,
+      "n": 4,
+      "unit": "%",
+      "note": "0 excluded (unit chosen from SIGÉOM), 3 not comparable"
+    },
+    {
+      "name": "Azimuth within 2°",
+      "value": 100.0,
+      "n": 1,
+      "unit": "%",
+      "note": "6 not comparable (value missing on one side)"
+    },
+    {
+      "name": "Dip within 2°",
+      "value": 100.0,
+      "n": 1,
+      "unit": "%",
+      "note": "6 not comparable (value missing on one side)"
+    }
+  ],
+  "field_metrics": [
+    {
+      "name": "Row precision (rows a reviewer kept)",
+      "value": null,
+      "n": 0,
+      "unit": "%",
+      "note": "kept = approved or corrected; rejected = misread or invented row"
+    },
+    {
+      "name": "Row recall",
+      "value": null,
+      "n": 0,
+      "unit": "%",
+      "note": "not measurable yet: missed rows cannot be added in review"
+    },
+    {
+      "name": "Interval boundaries within ±0.05 m",
+      "value": null,
+      "n": 0,
+      "unit": "%",
+      "note": ""
+    },
+    {
+      "name": "Assay values exact after normalisation",
+      "value": null,
+      "n": 0,
+      "unit": "%",
+      "note": ""
+    },
+    {
+      "name": "Depth-unit detection (holes a reviewer checked)",
+      "value": null,
+      "n": 0,
+      "unit": "%",
+      "note": "a reviewer-set unit that differs from the detected one counts as an error"
+    }
+  ],
+  "by_era": {},
+  "operational": [
+    {
+      "name": "claude_cli/haiku: pages per minute",
+      "value": 2.08,
+      "n": 4,
+      "unit": "",
+      "note": "model time only, one page per call"
+    },
+    {
+      "name": "claude_cli/haiku: tokens per page (in / out)",
+      "value": 19512,
+      "n": 4,
+      "unit": "",
+      "note": "output 8136 per page"
+    },
+    {
+      "name": "claude_cli/haiku: API-equivalent cost per page",
+      "value": 0.0058,
+      "n": 4,
+      "unit": " USD",
+      "note": "estimate reported by claude -p at list prices; not billed on Pro"
+    },
+    {
+      "name": "claude_cli/sonnet: pages per minute",
+      "value": 2.43,
+      "n": 6,
+      "unit": "",
+      "note": "model time only, one page per call"
+    },
+    {
+      "name": "claude_cli/sonnet: tokens per page (in / out)",
+      "value": 19476,
+      "n": 6,
+      "unit": "",
+      "note": "output 3641 per page"
+    },
+    {
+      "name": "claude_cli/sonnet: API-equivalent cost per page",
+      "value": 0.0678,
+      "n": 6,
+      "unit": " USD",
+      "note": "estimate reported by claude -p at list prices; not billed on Pro"
+    }
+  ]
+}

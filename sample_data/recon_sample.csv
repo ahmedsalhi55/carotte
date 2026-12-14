@@ -1,11 +1,11 @@
-doc_id,era,first_drill_year,language_examine,sigeom_holes_in_aoi,why
-GM 04429,pre1960,1956,EN,11,"1950s drill logs, 51 pages; candidate demo report"
-GM 01130,pre1960,1950,EN,3,"short 1950 log, 20 pages"
-GM 06922,pre1960,1936,EN,12,"1936 examination report with assays"
-GM 08416-B,pre1960,1937,EN,21,"1937, 26 DDH logs; suffixed GM number"
-GM 13856,1960-89,1962,FR,4,"early French 'journaux de sondage'"
-GM 35028,1960-89,1979,FR,3,"French logs, Louvem"
-GM 37630,1960-89,1980,EN,19,"1980 English diamond drill record, 47 pages"
-GM 51295,1990+,1991,FR,5,"French drilling report, Bourlamaque property"
-GM 56594,1990+,1999,EN,4,"1998 drill program, 200 pages"
-GM 68585,1990+,2013,EN,4,"modern lab certificates, 123 pages"
+doc_id,era,first_drill_year,language_examine,sigeom_holes_in_aoi,scan_quality,why
+GM 04429,pre1960,1956,EN,11,B,"1950s drill logs, 51 pages; candidate demo report"
+GM 01130,pre1960,1950,EN,3,A,"short 1950 log, 20 pages"
+GM 06922,pre1960,1936,EN,12,B,1936 examination report with assays
+GM 08416-B,pre1960,1937,EN,21,A,"1937, 26 DDH logs; suffixed GM number"
+GM 13856,1960-89,1962,FR,4,B,early French 'journaux de sondage'
+GM 35028,1960-89,1979,FR,3,C,"French logs, Louvem"
+GM 37630,1960-89,1980,EN,19,B,"1980 English diamond drill record, 47 pages"
+GM 51295,1990+,1991,FR,5,A,"French drilling report, Bourlamaque property"
+GM 56594,1990+,1999,EN,4,A,"1998 drill program, 200 pages"
+GM 68585,1990+,2013,EN,4,A,"modern lab certificates, 123 pages"

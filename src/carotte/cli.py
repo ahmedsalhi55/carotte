@@ -200,6 +200,35 @@ def tiles() -> None:
     typer.echo("done")
 
 
+@app.command(name="gold-select")
+def gold_select(target: int = typer.Option(30, "--target", help="Number of gold holes (25-40).")) -> None:
+    """Choose the gold-set holes (stratified by era and scan quality) for human verification."""
+    from carotte.evaluation import select_gold
+
+    s = get_settings()
+    with connect(s.data_dir) as con:
+        chosen = select_gold(con, target=target)
+        n = con.execute("select count(*) from gold_holes").fetchone()
+    typer.echo(f"gold holes selected: {len(chosen)} (table holds {n[0] if n else 0})")
+
+
+@app.command(name="eval")
+def run_eval() -> None:
+    """Compute every metric (eval/results.json): SIGÉOM checks, gold-set accuracy, operations."""
+    from carotte.evaluation import evaluate
+
+    s = get_settings()
+    with connect(s.data_dir) as con, track(con, "eval") as run:
+        r = evaluate(con, s.data_dir / "usage_ledger.csv")
+        run.event("eval", "done", detail={"status": r["status"], "gold": r["gold_holes"]})
+    typer.echo(f"status: {r['status']} (gold holes verified {r['gold_verified']}/{r['gold_holes']})")
+    for section in ("sigeom_checks", "field_metrics", "operational"):
+        typer.echo(f"\n{section}")
+        for m in r[section]:
+            v = "—" if m["value"] is None else f"{m['value']}{m['unit']}"
+            typer.echo(f"  {m['name']:<58} {v:>12}  n={m['n']}  {m['note']}")
+
+
 @app.command()
 def status() -> None:
     """Show what is in the store: documents, pages, holes, flags, checks, recent runs."""
