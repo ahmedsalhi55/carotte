@@ -137,6 +137,7 @@ def make_backend(s: Settings) -> Any:
 def extract(
     con: duckdb.DuckDBPyConnection, s: Settings, run: Run, ids: list[str] | None,
     max_calls: int | None = None, page_limit: int | None = None, pages: list[int] | None = None,
+    queued_only: bool = False,
 ) -> StageResult:  # fmt: skip
     from carotte.stages.extract import run_extract
 
@@ -148,7 +149,7 @@ def extract(
     )
     cap = s.max_claude_calls_per_run if max_calls is None else max_calls
     sm = run_extract(
-        con, backend, s.data_dir / "extract" / "cache", cap, fast, strong, ids, page_limit, pages
+        con, backend, s.data_dir / "extract" / "cache", cap, fast, strong, ids, page_limit, pages, queued_only
     )
     res = StageResult("extract")
     res.totals = {k: v for k, v in sm.__dict__.items() if isinstance(v, int)}

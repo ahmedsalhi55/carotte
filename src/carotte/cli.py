@@ -97,6 +97,7 @@ def extract(
     limit: int | None = typer.Option(None, "--limit", help="Consider at most N pages."),
     max_calls: int | None = typer.Option(None, "--max-calls", help="Overrides MAX_CLAUDE_CALLS_PER_RUN."),
     page: list[int] = typer.Option([], "--page", help="Only these page numbers. Repeatable."),
+    queued: bool = typer.Option(False, "--queued", help="Only pages chosen by `carotte select`."),
 ) -> None:
     """Send rendered table/log pages to the model backend, one page per call."""
     from carotte.sources.examine import normalize_doc_id
@@ -106,9 +107,28 @@ def extract(
     args = {"doc": doc, "limit": limit, "max_calls": max_calls, "page": page, "backend": s.extractor_backend}
     try:
         with connect(s.data_dir) as con, track(con, "extract", args) as run:
-            _print(pipeline.extract(con, s, run, ids, max_calls, limit, page or None))
+            _print(pipeline.extract(con, s, run, ids, max_calls, limit, page or None, queued))
     except PipelineError as exc:
         _fail(exc)
+
+
+@app.command()
+def select(
+    doc: list[str] = DocOpt,
+    doc_list: Path | None = typer.Option(None, "--list", help="CSV with a doc_id column."),
+    per_report: int = typer.Option(2, "--per-report", help="Holes to extract per report."),
+    max_pages: int = typer.Option(4, "--max-pages", help="Pages per hole at most."),
+) -> None:
+    """Choose the pages of a few SIGÉOM-listed holes per report for extraction (ADR-016)."""
+    from carotte.stages.select import fill_queue
+
+    ids = list(doc) + (pipeline.read_doc_list(doc_list) if doc_list else [])
+    s = get_settings()
+    with connect(s.data_dir) as con, track(con, "select", {"docs": len(ids)}) as run:
+        ids = pipeline.acquired_docs(con, ids)
+        c = fill_queue(con, ids, per_report, max_pages)
+        run.event("select", "done", detail=c)
+    typer.echo(" ".join(f"{k}={v}" for k, v in c.items()))
 
 
 @app.command()

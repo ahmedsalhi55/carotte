@@ -309,6 +309,15 @@ create table if not exists qa_embeddings (
     primary key (chunk_id, model)
 );
 
+-- Pages chosen for extraction (carotte select, ADR-016).
+create table if not exists extract_queue (
+    doc_id      varchar not null,
+    page        integer not null,
+    hole_key    varchar,
+    reason      varchar,                 -- hole_pages | no_id_found
+    primary key (doc_id, page)
+);
+
 -- Human review. Never touched by pipeline re-runs.
 create table if not exists reviews (
     row_table       varchar not null,

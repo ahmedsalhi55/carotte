@@ -64,7 +64,10 @@ class ExtractSummary:
 
 
 def _pending_pages(
-    con: duckdb.DuckDBPyConnection, doc_ids: list[str] | None, page_nos: list[int] | None = None
+    con: duckdb.DuckDBPyConnection,
+    doc_ids: list[str] | None,
+    page_nos: list[int] | None = None,
+    queued_only: bool = False,
 ) -> list[tuple[str, int, str, str, str, float | None]]:
     sql = """select doc_id, page, png_path, png_sha256, coalesce(text, ''), text_quality
              from pages where png_path is not null"""
@@ -75,6 +78,8 @@ def _pending_pages(
     if page_nos:
         sql += " and list_contains(?, page)"
         params.append(page_nos)
+    if queued_only:
+        sql += " and (doc_id, page) in (select doc_id, page from extract_queue)"
     rows = con.execute(sql + " order by doc_id, page", params).fetchall()
     return [(str(r[0]), int(r[1]), str(r[2]), str(r[3]), str(r[4]), r[5]) for r in rows]
 
@@ -100,10 +105,11 @@ def run_extract(
     doc_ids: list[str] | None = None,
     page_limit: int | None = None,
     page_nos: list[int] | None = None,
+    queued_only: bool = False,
 ) -> ExtractSummary:
     cache_dir.mkdir(parents=True, exist_ok=True)
     s = ExtractSummary()
-    pages = _pending_pages(con, doc_ids, page_nos)
+    pages = _pending_pages(con, doc_ids, page_nos, queued_only)
     if page_limit is not None:
         pages = pages[:page_limit]
     for doc_id, page, png_path, png_sha, text, quality in pages:
