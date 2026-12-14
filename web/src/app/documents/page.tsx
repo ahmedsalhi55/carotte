@@ -22,7 +22,7 @@ export default function DocumentsPage() {
     <div>
       <PageHeader
         title={t("nav.documents")}
-        sub="GM statutory work reports downloaded from EXAMINE. The scans stay on this machine; links open the official copy."
+        sub={h("GM statutory work reports downloaded from EXAMINE. The scans stay on this machine; links open the official copy.")}
       />
       <ApiState error={error} loading={loading && !data} />
       {data ? (

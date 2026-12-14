@@ -16,7 +16,7 @@ import { useReviewer } from "@/lib/useReviewer";
 type Selection = { table: RowTable | "holes"; rowId: string; field?: string } | null;
 
 export function HoleView({ uid }: { uid: string }) {
-  const { t } = useI18n();
+  const { t, h: tr } = useI18n();
   const { data, error, loading, reload } = useApi<HoleDetail>(`/api/holes/${uid}`);
   const meta = useApi<Meta>("/api/meta");
   const [tab, setTab] = useState<RowTable>("lithology");
@@ -66,7 +66,7 @@ export function HoleView({ uid }: { uid: string }) {
   const act = useCallback(
     async (status: "approved" | "rejected" | "unreviewed") => {
       if (!current || !reviewer) {
-        setMsg(reviewer ? "Select a row first." : "Enter your name as reviewer first.");
+        setMsg(reviewer ? tr("Select a row first.") : tr("Enter your name as reviewer first."));
         return;
       }
       setBusy(true);
@@ -80,7 +80,7 @@ export function HoleView({ uid }: { uid: string }) {
         setBusy(false);
       }
     },
-    [current, reviewer, tab, reload],
+    [current, reviewer, tab, reload, tr],
   );
 
   // Keyboard: j/k move, a approve, x reject, u clear, e edit, 1/2/3 tables.
@@ -144,13 +144,13 @@ export function HoleView({ uid }: { uid: string }) {
                 SIGÉOM <span className="num">{m.sigeom_hole_id}</span> ({m.method.replace("_", " ")})
               </span>
             ) : (
-              <span className="mr-1 text-[12px] text-ink-3">No SIGÉOM match</span>
+              <span className="mr-1 text-[12px] text-ink-3">{t("map.unmatched")}</span>
             )}
-            <CheckChip label="Length" value={m?.length_check ?? null} detail={m?.length_diff_pct != null ? pct(m.length_diff_pct) : undefined} />
-            <CheckChip label="Azimuth" value={m?.azimuth_check ?? null} detail={m?.azimuth_diff != null ? deg(m.azimuth_diff) : undefined} />
-            <CheckChip label="Dip" value={m?.dip_check ?? null} detail={m?.dip_diff != null ? deg(m.dip_diff) : undefined} />
+            <CheckChip label={tr("Length")} value={m?.length_check ?? null} detail={m?.length_diff_pct != null ? pct(m.length_diff_pct) : undefined} />
+            <CheckChip label={tr("Azimuth")} value={m?.azimuth_check ?? null} detail={m?.azimuth_diff != null ? deg(m.azimuth_diff) : undefined} />
+            <CheckChip label={tr("Dip")} value={m?.dip_check ?? null} detail={m?.dip_diff != null ? deg(m.dip_diff) : undefined} />
             <span className="ml-2 text-[12px] text-ink-3">
-              extracted by {h.method} · {h.model}
+              {tr("extracted by")} {h.method} · {h.model}
             </span>
           </div>
           <UnitBanner detail={data} reviewer={reviewer} onDone={reload} />
@@ -187,7 +187,7 @@ export function HoleView({ uid }: { uid: string }) {
               </div>
               <div className="ml-auto flex items-center gap-1.5">
                 {reviewer ? (
-                  <button className="text-ink-3 hover:text-ink" onClick={() => setReviewer("")} title="Change reviewer">
+                  <button className="text-ink-3 hover:text-ink" onClick={() => setReviewer("")} title={tr("Change reviewer")}>
                     {reviewer}
                   </button>
                 ) : (
@@ -310,7 +310,7 @@ function ToolButton({
 }
 
 function UnitBanner({ detail, reviewer, onDone }: { detail: HoleDetail; reviewer: string; onDone: () => void }) {
-  const { t } = useI18n();
+  const { t, h: tr } = useI18n();
   const src = detail.hole.depth_unit_source;
   const [busy, setBusy] = useState(false);
   if (src !== "none" && src !== "sigeom_length") return null;
@@ -339,7 +339,7 @@ function UnitBanner({ detail, reviewer, onDone }: { detail: HoleDetail; reviewer
             key={u}
             disabled={busy || !reviewer}
             onClick={() => set(u)}
-            title={reviewer ? undefined : "Enter your reviewer name first"}
+            title={reviewer ? undefined : tr("Enter your reviewer name first.")}
             className="rounded-[3px] border border-amber/40 bg-panel px-2 py-0.5 text-ink hover:border-amber disabled:opacity-50"
           >
             {u}
@@ -351,7 +351,7 @@ function UnitBanner({ detail, reviewer, onDone }: { detail: HoleDetail; reviewer
 }
 
 function Collar({ detail, onField }: { detail: HoleDetail; onField: (field: string, page: number) => void }) {
-  const { t } = useI18n();
+  const { t, h: tr } = useI18n();
   const h = detail.hole;
   const s = detail.sigeom;
   const prov = h.field_provenance;
@@ -381,10 +381,10 @@ function Collar({ detail, onField }: { detail: HoleDetail; onField: (field: stri
         t("collar.en"),
         h.easting != null ? `${num(h.easting, 0)} / ${num(h.northing, 0)}` : (h.easting_raw ?? "—"),
         h.coords_source === "report" ? "easting_or_departure" : undefined,
-        h.coords_source === "sigeom" ? "from SIGÉOM (EPSG:26918)" : undefined,
+        h.coords_source === "sigeom" ? tr("from SIGÉOM (EPSG:26918)") : undefined,
       )}
       {cell(t("collar.grid"), h.grid_type.replaceAll("_", " "), prov.easting_or_departure ? "easting_or_departure" : undefined,
-        h.easting_raw ? `report: ${h.easting_raw} / ${h.northing_raw ?? "—"}` : undefined)}
+        h.easting_raw ? `${tr("report")}: ${h.easting_raw} / ${h.northing_raw ?? "—"}` : undefined)}
       {cell(t("col.azimuth"), deg(h.azimuth), "azimuth", s?.azimuth != null ? `SIGÉOM ${deg(s.azimuth)}` : undefined)}
       {cell(t("col.dip"), deg(h.dip), "dip", s?.dip != null ? `SIGÉOM ${deg(s.dip)}` : undefined)}
       {cell(t("col.length"), metres(h.length_m), "length", s?.length_m != null ? `SIGÉOM ${metres(s.length_m)}` : undefined)}
@@ -406,7 +406,7 @@ function rowCls(id: string, sel?: string, status?: string) {
 }
 
 function LithologyTable({ rows, sel, onSelect }: { rows: LithologyRow[]; sel?: string; onSelect: (id: string) => void }) {
-  const { t } = useI18n();
+  const { t, h: tr } = useI18n();
   return (
     <table className="data">
       <thead>
@@ -429,9 +429,9 @@ function LithologyTable({ rows, sel, onSelect }: { rows: LithologyRow[]; sel?: s
             <td className="max-w-[520px]">
               {r.rock_code_raw ? <span className="mr-1.5 font-mono text-[12px] text-ink-2">{r.rock_code_raw}</span> : null}
               {r.description_raw}
-              {r.edited_fields.length ? <span className="ml-1 text-[11px] text-slate">(edited)</span> : null}
+              {r.edited_fields.length ? <span className="ml-1 text-[11px] text-slate">({tr("edited")})</span> : null}
               {r.description_en && r.description_en.trim() !== (r.description_raw ?? "").trim() ? (
-                <div className="mt-0.5 text-[12px] text-ink-3" title={`Machine translation by ${r.description_en_model}`}>
+                <div className="mt-0.5 text-[12px] text-ink-3" title={tr("Machine translation by {m}", { m: r.description_en_model ?? "" })}>
                   <span className="mr-1 rounded-[2px] border border-rule px-1 font-mono text-[10px]">EN · machine</span>
                   {r.description_en}
                 </div>
@@ -446,7 +446,7 @@ function LithologyTable({ rows, sel, onSelect }: { rows: LithologyRow[]; sel?: s
 }
 
 function AssayTable({ rows, sel, onSelect }: { rows: AssayRow[]; sel?: string; onSelect: (id: string) => void }) {
-  const { t } = useI18n();
+  const { t, h: tr } = useI18n();
   return (
     <table className="data">
       <thead>
@@ -471,7 +471,7 @@ function AssayTable({ rows, sel, onSelect }: { rows: AssayRow[]; sel?: string; o
             <td className="num text-right"><Depth m={r.to_m} raw={r.to_raw} unit={r.depth_unit} /></td>
             <td className="num text-right">
               {r.below_detection ? (
-                <span className="text-ink-3" title="below detection: not converted to zero">
+                <span className="text-ink-3" title={tr("below detection: not converted to zero")}>
                   &lt;DL{r.detection_limit_gpt != null ? ` (${gpt(r.detection_limit_gpt)})` : ""}
                 </span>
               ) : (
@@ -527,6 +527,7 @@ function EditPanel({
   table: RowTable; row: AnyRow; editable: Record<string, string>; reviewer: string;
   onClose: () => void; onSaved: () => void;
 }) {
+  const { h: tr } = useI18n();
   const fields = Object.keys(editable);
   const [field, setField] = useState(fields[0] ?? "");
   const current = (row as unknown as Record<string, unknown>)[field];
@@ -539,7 +540,7 @@ function EditPanel({
     setValue(v == null ? "" : String(v));
   };
   const save = async () => {
-    if (!reviewer) return setErr("Enter your reviewer name first.");
+    if (!reviewer) return setErr(tr("Enter your reviewer name first."));
     try {
       await postJson("/api/review/edit", {
         table, row_id: row.row_id, field, value: value === "" ? null : value, reviewer, note: note || null,
@@ -552,7 +553,7 @@ function EditPanel({
   return (
     <div className="flex flex-wrap items-end gap-2 border-b border-rule bg-quartz px-4 py-2.5 text-[12.5px]">
       <label className="flex flex-col gap-0.5">
-        <span className="text-ink-3">Field</span>
+        <span className="text-ink-3">{tr("Field")}</span>
         <select value={field} onChange={(e) => chooseField(e.target.value)} className="rounded-[3px] border border-rule bg-panel px-1.5 py-1">
           {fields.map((f) => (
             <option key={f} value={f}>{f}</option>
@@ -560,19 +561,19 @@ function EditPanel({
         </select>
       </label>
       <label className="flex flex-col gap-0.5">
-        <span className="text-ink-3">New value ({editable[field]})</span>
+        <span className="text-ink-3">{tr("New value ({type})", { type: editable[field] ?? "" })}</span>
         <input autoFocus value={value} onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") void save(); if (e.key === "Escape") onClose(); }}
           className="num w-40 rounded-[3px] border border-rule bg-panel px-2 py-1" />
       </label>
       <label className="flex flex-1 flex-col gap-0.5">
-        <span className="text-ink-3">Note (why)</span>
+        <span className="text-ink-3">{tr("Note (why)")}</span>
         <input value={note} onChange={(e) => setNote(e.target.value)} className="rounded-[3px] border border-rule bg-panel px-2 py-1" />
       </label>
-      <button onClick={save} className="rounded-[3px] bg-ink px-3 py-1 text-paper">Save</button>
-      <button onClick={onClose} className="rounded-[3px] border border-rule px-3 py-1">Cancel</button>
+      <button onClick={save} className="rounded-[3px] bg-ink px-3 py-1 text-paper">{tr("Save")}</button>
+      <button onClick={onClose} className="rounded-[3px] border border-rule px-3 py-1">{tr("Cancel")}</button>
       <div className="basis-full text-[11.5px] text-ink-3">
-        The original value stays in the database and in the edit log; exports use the corrected value.
+        {tr("The original value stays in the database and in the edit log; exports use the corrected value.")}
       </div>
       {err ? <div className="basis-full text-brick">{err}</div> : null}
     </div>
@@ -585,12 +586,13 @@ function AddRowPanel({
   table: "lithology" | "assays"; holeUid: string; page: number; unit: string | null; reviewer: string;
   onClose: () => void; onSaved: () => void;
 }) {
+  const { h: tr } = useI18n();
   const [f, setF] = useState({ from_raw: "", to_raw: "", description_raw: "", sample_id: "", au_value_raw: "", au_unit_raw: "", note: "" });
   const [pg, setPg] = useState(String(page));
   const [err, setErr] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   const save = async () => {
-    if (!reviewer) return setErr("Enter your reviewer name first.");
+    if (!reviewer) return setErr(tr("Enter your reviewer name first."));
     const blank = (v: string) => (v.trim() === "" ? null : v.trim());
     try {
       await postJson("/api/review/add-row", {
@@ -615,24 +617,25 @@ function AddRowPanel({
   return (
     <div className="flex flex-wrap items-end gap-2 border-b border-rule bg-quartz px-4 py-2.5 text-[12.5px]">
       <label className="flex flex-col gap-0.5">
-        <span className="text-ink-3">Page</span>
+        <span className="text-ink-3">{tr("Page")}</span>
         <input value={pg} onChange={(e) => setPg(e.target.value)} className="num w-14 rounded-[3px] border border-rule bg-panel px-2 py-1" />
       </label>
-      {input(`From (as printed${unit ? `, ${unit}` : ""})`, "from_raw")}
-      {input("To", "to_raw")}
-      {table === "lithology" ? input("Description (original language)", "description_raw", "w-72") : (
+      {input(unit ? tr("From (as printed, {unit})", { unit }) : tr("From (as printed)"), "from_raw")}
+      {input(tr("To"), "to_raw")}
+      {table === "lithology" ? input(tr("Description (original language)"), "description_raw", "w-72") : (
         <>
-          {input("Sample", "sample_id")}
-          {input("Au as printed", "au_value_raw")}
-          {input("Au unit", "au_unit_raw")}
+          {input(tr("Sample"), "sample_id")}
+          {input(tr("Au as printed"), "au_value_raw")}
+          {input(tr("Au unit"), "au_unit_raw")}
         </>
       )}
-      {input("Note", "note", "w-40")}
-      <button onClick={save} className="rounded-[3px] bg-ink px-3 py-1 text-paper">Add</button>
-      <button onClick={onClose} className="rounded-[3px] border border-rule px-3 py-1">Cancel</button>
+      {input(tr("Note"), "note", "w-40")}
+      <button onClick={save} className="rounded-[3px] bg-ink px-3 py-1 text-paper">{tr("Add")}</button>
+      <button onClick={onClose} className="rounded-[3px] border border-rule px-3 py-1">{tr("Cancel")}</button>
       <div className="basis-full text-[11.5px] text-ink-3">
-        A row the model missed, typed from the page. It is kept apart from the model&apos;s rows, marked as added by you,
-        and counted as a missed row when recall is measured.
+        {tr(
+          "A row the model missed, typed from the page. It is kept apart from the model's rows, marked as added by you, and counted as a missed row when recall is measured.",
+        )}
       </div>
       {err ? <div className="basis-full text-brick">{err}</div> : null}
     </div>

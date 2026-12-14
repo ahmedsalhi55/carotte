@@ -27,8 +27,8 @@ export default function ReviewPage() {
         sub={t("review.queue")}
         right={
           <div className="text-[12.5px] text-ink-2">
-            Keys in a hole: <kbd>j</kbd>/<kbd>k</kbd> move · <kbd>a</kbd> approve · <kbd>x</kbd> reject ·{" "}
-            <kbd>e</kbd> edit · <kbd>u</kbd> clear
+            {h("Keys in a hole:")} <kbd>j</kbd>/<kbd>k</kbd> {h("move")} · <kbd>a</kbd> {h("approve")} · <kbd>x</kbd>{" "}
+            {h("reject")} · <kbd>e</kbd> {h("edit")} · <kbd>u</kbd> {h("clear")}
           </div>
         }
       />
@@ -40,7 +40,7 @@ export default function ReviewPage() {
               onClick={() => setCode("")}
               className={`flex w-full justify-between rounded-[3px] px-2 py-1 ${!code ? "bg-quartz" : "hover:bg-rule-2"}`}
             >
-              All <span className="num text-ink-3">{data.length}</span>
+              {h("All")} <span className="num text-ink-3">{data.length}</span>
             </button>
             {codes.map(([c, n]) => (
               <button
@@ -84,7 +84,7 @@ export default function ReviewPage() {
                 ))}
               </tbody>
             </table>
-            {items.length === 0 ? <div className="px-4 py-6 text-[13px] text-ink-3">Nothing to review.</div> : null}
+            {items.length === 0 ? <div className="px-4 py-6 text-[13px] text-ink-3">{h("Nothing to review.")}</div> : null}
           </div>
         </div>
       ) : null}

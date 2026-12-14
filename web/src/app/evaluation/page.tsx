@@ -25,18 +25,18 @@ interface EvalResult {
 }
 
 export default function EvaluationPage() {
-  const { t } = useI18n();
+  const { t, h } = useI18n();
   const { data, error, loading } = useApi<EvalResult>("/api/evaluation");
   return (
     <div>
       <PageHeader
         title={t("eval.title")}
-        sub="Accuracy measured by `carotte eval`. Every number here can be reproduced from the repository."
+        sub={h("Accuracy measured by `carotte eval`. Every number here can be reproduced from the repository.")}
       />
       <ApiState error={error} loading={loading && !data} />
       {data && !data.available ? (
         <div className="m-6 max-w-3xl rounded-[3px] border border-rule bg-panel px-4 py-3 text-[13px] text-ink-2">
-          No evaluation results yet. Run <code className="font-mono">uv run carotte eval</code>.
+          {h("No evaluation results yet. Run")} <code className="font-mono">uv run carotte eval</code>.
         </div>
       ) : null}
       {data?.available ? (
@@ -49,15 +49,15 @@ export default function EvaluationPage() {
             }`}
           >
             {data.status === "verified"
-              ? "Verified: gold values checked against the scans by a person."
-              : `Provisional: ${data.gold_verified ?? 0} of ${data.gold_holes ?? 0} gold holes verified by a person so far.`}
+              ? h("Verified: gold values checked against the scans by a person.")
+              : h("Provisional: {a} of {b} gold holes verified by a person so far.", { a: data.gold_verified ?? 0, b: data.gold_holes ?? 0 })}
           </div>
-          <MetricTable title="Automatic checks against SIGÉOM (matched holes)" rows={data.sigeom_checks ?? []} />
-          <MetricTable title="Field accuracy against the gold set" rows={data.field_metrics ?? []} />
+          <MetricTable title={h("Automatic checks against SIGÉOM (matched holes)")} rows={data.sigeom_checks ?? []} />
+          <MetricTable title={h("Field accuracy against the gold set")} rows={data.field_metrics ?? []} />
           {Object.entries(data.by_era ?? {}).map(([era, rows]) => (
-            <MetricTable key={era} title={`By era: ${era}`} rows={rows} />
+            <MetricTable key={era} title={h("By era: {era}", { era })} rows={rows} />
           ))}
-          <MetricTable title="Operational" rows={data.operational ?? []} />
+          <MetricTable title={h("Operational")} rows={data.operational ?? []} />
         </div>
       ) : null}
     </div>

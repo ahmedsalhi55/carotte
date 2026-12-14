@@ -14,7 +14,7 @@ import type { HoleSummary, Meta, Summary } from "@/lib/types";
 const HoleMap = dynamic(() => import("@/components/HoleMap").then((m) => m.HoleMap), { ssr: false });
 
 export default function MapPage() {
-  const { t } = useI18n();
+  const { t, h: tr } = useI18n();
   const holes = useApi<HoleSummary[]>("/api/holes");
   const sigeom = useApi<GeoJSON.FeatureCollection>("/api/map/sigeom");
   const meta = useApi<Meta>("/api/meta");
@@ -63,13 +63,13 @@ export default function MapPage() {
           <div className="text-[12px] uppercase tracking-wide text-ink-3">{t("map.extracted")}</div>
           {summary.data ? (
             <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[12.5px]">
-              <dt className="text-ink-2">Reports</dt>
+              <dt className="text-ink-2">{tr("Reports")}</dt>
               <dd className="num text-right">{int(summary.data.documents.ok)}</dd>
-              <dt className="text-ink-2">Pages extracted</dt>
+              <dt className="text-ink-2">{tr("Pages extracted")}</dt>
               <dd className="num text-right">{int(summary.data.pages_extracted)}</dd>
-              <dt className="text-ink-2">Holes</dt>
+              <dt className="text-ink-2">{tr("Holes")}</dt>
               <dd className="num text-right">{int(summary.data.holes)}</dd>
-              <dt className="text-ink-2">Interval rows</dt>
+              <dt className="text-ink-2">{tr("Interval rows")}</dt>
               <dd className="num text-right">
                 {int(summary.data.rows.lithology + summary.data.rows.assays + summary.data.rows.surveys)}
               </dd>
@@ -91,26 +91,26 @@ export default function MapPage() {
                 </div>
               </div>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12.5px]">
-                <dt className="text-ink-2">Length</dt>
+                <dt className="text-ink-2">{tr("Length")}</dt>
                 <dd className="num">{metres(hole.length_m)}</dd>
-                <dt className="text-ink-2">Depth unit</dt>
+                <dt className="text-ink-2">{tr("Depth unit")}</dt>
                 <dd>
                   {hole.depth_unit ?? "—"} <span className="text-ink-3">({hole.depth_unit_source})</span>
                 </dd>
-                <dt className="text-ink-2">Rows</dt>
+                <dt className="text-ink-2">{tr("Rows")}</dt>
                 <dd className="num">
-                  {hole.rows} · {hole.reviewed} reviewed
+                  {hole.rows} · {tr("{n} reviewed", { n: hole.reviewed })}
                 </dd>
-                <dt className="text-ink-2">Flags</dt>
+                <dt className="text-ink-2">{tr("Flags")}</dt>
                 <dd className="num">
-                  <span className="text-brick">{hole.errors} errors</span> ·{" "}
-                  <span className="text-amber">{hole.warnings} warnings</span>
+                  <span className="text-brick">{tr("{n} errors", { n: hole.errors })}</span> ·{" "}
+                  <span className="text-amber">{tr("{n} warnings", { n: hole.warnings })}</span>
                 </dd>
               </dl>
               <div className="flex flex-wrap gap-1.5">
-                <CheckChip label="Length" value={hole.length_check} />
-                <CheckChip label="Azimuth" value={hole.azimuth_check} />
-                <CheckChip label="Dip" value={hole.dip_check} />
+                <CheckChip label={tr("Length")} value={hole.length_check} />
+                <CheckChip label={tr("Azimuth")} value={hole.azimuth_check} />
+                <CheckChip label={tr("Dip")} value={hole.dip_check} />
               </div>
               <Link
                 href={`/holes/${hole.hole_uid}`}

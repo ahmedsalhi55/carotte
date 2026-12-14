@@ -52,11 +52,11 @@ export default function ExportPage() {
     <div>
       <PageHeader
         title={t("export.title")}
-        sub="Plain CSV and GeoPackage that open in Leapfrog, Micromine, Datamine, QGIS or a spreadsheet."
+        sub={h("Plain CSV and GeoPackage that open in Leapfrog, Micromine, Datamine, QGIS or a spreadsheet.")}
       />
       <div className="grid max-w-5xl gap-6 px-6 py-5 lg:grid-cols-[320px_1fr]">
         <div className="space-y-3 rounded-[3px] border border-rule bg-panel p-4">
-          <div className="text-[13px] font-medium">Rows to include</div>
+          <div className="text-[13px] font-medium">{h("Rows to include")}</div>
           {(
             [
               ["all", "All rows, with their review status and flags in a column"],
@@ -65,7 +65,7 @@ export default function ExportPage() {
           ).map(([v, label]) => (
             <label key={v} className="flex cursor-pointer gap-2 text-[13px]">
               <input type="radio" name="include" checked={include === v} onChange={() => setInclude(v)} />
-              <span>{label}</span>
+              <span>{h(label)}</span>
             </label>
           ))}
           <button
@@ -73,7 +73,7 @@ export default function ExportPage() {
             disabled={busy}
             className="mt-1 w-full rounded-[3px] bg-ink px-3 py-2 text-[13px] text-paper hover:bg-ink-2 disabled:opacity-50"
           >
-            {busy ? "Preparing…" : "Download .zip"}
+            {busy ? h("Preparing…") : h("Download .zip")}
           </button>
           {err ? <div className="text-[12.5px] text-brick">{err}</div> : null}
         </div>
@@ -89,14 +89,15 @@ export default function ExportPage() {
               {FILES.map(([f, d]) => (
                 <tr key={f}>
                   <td className="whitespace-nowrap font-mono text-[12px]">{f}</td>
-                  <td className="text-[12.5px] text-ink-2">{d}</td>
+                  <td className="text-[12.5px] text-ink-2">{h(d)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <div className="border-t border-rule px-3 py-2 text-[12px] text-ink-3">
-            Every interval row carries doc_id, page, evidence_text (the printed row), model, confidence, review status
-            and flag codes. Hole ids look like GM08416B_S-2-9: unique across reports and traceable to the source.
+            {h(
+              "Every interval row carries doc_id, page, evidence_text (the printed row), model, confidence, review status and flag codes. Hole ids look like GM08416B_S-2-9: unique across reports and traceable to the source.",
+            )}
           </div>
         </div>
       </div>

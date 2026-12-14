@@ -30,3 +30,15 @@ test("ask page answers with a citation", async ({ page }) => {
   await expect(page.getByText("The ultimate depth of hole AN-1 was 415'.")).toBeVisible();
   await expect(page.getByRole("button", { name: "GM 37630 · p. 2" })).toBeVisible();
 });
+
+test("French interface translates navigation, headers and page text", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("carotte.lang", "fr"));
+  await page.goto(`/holes/${HOLE_UID}`);
+  await expect(page.getByRole("heading", { name: "L-81-4A" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Lithologie/ })).toBeVisible();
+  await expect(page.getByText("Pendage").first()).toBeVisible();
+  await page.goto("/export");
+  await expect(page.getByText("Lignes à inclure")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Télécharger le .zip" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+});

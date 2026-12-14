@@ -40,10 +40,10 @@ export default function OperationsPage() {
     <div>
       <PageHeader
         title={t("ops.title")}
-        sub="Local telemetry: every pipeline run, stage timing, errors and model usage. Nothing leaves this machine."
+        sub={h("Local telemetry: every pipeline run, stage timing, errors and model usage. Nothing leaves this machine.")}
         right={
           <button onClick={reload} className="rounded-[3px] border border-rule bg-panel px-2.5 py-1 text-[12.5px]">
-            Refresh
+            {h("Refresh")}
           </button>
         }
       />
@@ -51,28 +51,28 @@ export default function OperationsPage() {
       {data && s ? (
         <div className="space-y-5 px-6 py-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-            <Stat label="Reports" value={int(s.documents.ok)} hint={`${int(s.pages_total)} pages`} />
-            <Stat label="Pages triaged" value={int(s.pages_triaged)} hint={`${int(s.pages_rendered)} rendered`} />
+            <Stat label={h("Reports")} value={int(s.documents.ok)} hint={h("{n} pages", { n: int(s.pages_total) })} />
+            <Stat label={h("Pages triaged")} value={int(s.pages_triaged)} hint={h("{n} rendered", { n: int(s.pages_rendered) })} />
             <Stat
-              label="Pages extracted"
+              label={h("Pages extracted")}
               value={int(s.pages_extracted)}
-              hint={`${int(s.extraction_failures)} failed or invalid`}
+              hint={h("{n} failed or invalid", { n: int(s.extraction_failures) })}
             />
-            <Stat label="Holes" value={int(s.holes)} hint={`${int(s.holes_matched)} matched to SIGÉOM`} />
+            <Stat label={h("Holes")} value={int(s.holes)} hint={h("{n} matched to SIGÉOM", { n: int(s.holes_matched) })} />
             <Stat
-              label="Interval rows"
+              label={h("Interval rows")}
               value={int(s.rows.lithology + s.rows.assays + s.rows.surveys)}
-              hint={`${int(s.rows.lithology)} lith · ${int(s.rows.assays)} assay · ${int(s.rows.surveys)} survey`}
+              hint={h("{l} lith · {a} assay · {s} survey", { l: int(s.rows.lithology), a: int(s.rows.assays), s: int(s.rows.surveys) })}
             />
             <Stat
-              label="Errors + warnings"
+              label={h("Errors + warnings")}
               value={int((s.flags.error ?? 0) + (s.flags.warning ?? 0))}
-              hint={`${int(s.flags.error ?? 0)} errors · ${int(s.flags.warning ?? 0)} warnings`}
+              hint={`${h("{n} errors", { n: int(s.flags.error ?? 0) })} · ${h("{n} warnings", { n: int(s.flags.warning ?? 0) })}`}
             />
           </div>
 
           <section>
-            <h2 className="mb-2 text-[14px] font-semibold">Model usage (from data/usage_ledger.csv)</h2>
+            <h2 className="mb-2 text-[14px] font-semibold">{h("Model usage (from data/usage_ledger.csv)")}</h2>
             <div className="overflow-hidden rounded-[3px] border border-rule bg-panel">
               <table className="data">
                 <thead>
@@ -98,23 +98,24 @@ export default function OperationsPage() {
                       <td className="num text-right">{int(u.output_tokens)}</td>
                       <td className="num text-right">{num(u.avg_s, 1)}</td>
                       <td className="num text-right">
-                        {u.backend === "ollama" ? "local, $0" : `$${num(u.api_equivalent_usd, 3)}`}
+                        {u.backend === "ollama" ? h("local, $0") : `$${num(u.api_equivalent_usd, 3)}`}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {data.usage.length === 0 ? <div className="px-4 py-3 text-[13px] text-ink-3">No model calls yet.</div> : null}
+              {data.usage.length === 0 ? <div className="px-4 py-3 text-[13px] text-ink-3">{h("No model calls yet.")}</div> : null}
             </div>
             <p className="mt-1.5 text-[11.5px] text-ink-3">
-              The API-equivalent figure is what `claude -p` reports for the call at list prices. On the Claude Pro plan
-              nothing is billed per call. Local Ollama calls cost nothing but electricity.
+              {h(
+                "The API-equivalent figure is what `claude -p` reports for the call at list prices. On the Claude Pro plan nothing is billed per call. Local Ollama calls cost nothing but electricity.",
+              )}
             </p>
           </section>
 
           <div className="grid gap-5 xl:grid-cols-2">
             <section>
-              <h2 className="mb-2 text-[14px] font-semibold">Stages</h2>
+              <h2 className="mb-2 text-[14px] font-semibold">{h("Stages")}</h2>
               <div className="overflow-hidden rounded-[3px] border border-rule bg-panel">
                 <table className="data">
                   <thead>
@@ -141,7 +142,7 @@ export default function OperationsPage() {
               </div>
             </section>
             <section>
-              <h2 className="mb-2 text-[14px] font-semibold">Recent runs</h2>
+              <h2 className="mb-2 text-[14px] font-semibold">{h("Recent runs")}</h2>
               <div className="max-h-[360px] overflow-auto rounded-[3px] border border-rule bg-panel">
                 <table className="data">
                   <thead>
@@ -169,7 +170,7 @@ export default function OperationsPage() {
 
           {data.errors.length ? (
             <section>
-              <h2 className="mb-2 text-[14px] font-semibold">Recent document errors</h2>
+              <h2 className="mb-2 text-[14px] font-semibold">{h("Recent document errors")}</h2>
               <ul className="space-y-1 rounded-[3px] border border-rule bg-panel px-4 py-2 text-[12.5px]">
                 {data.errors.map((e, i) => (
                   <li key={i} className="num">

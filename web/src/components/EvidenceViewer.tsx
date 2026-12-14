@@ -22,7 +22,7 @@ interface Props {
 /** The source page with the evidence row outlined. Page images are rendered locally from
  *  the downloaded PDF by the API; they are never published (ADR-006). */
 export function EvidenceViewer({ docId, page, pages, bbox, evidence, label, onPage, locateNote = true }: Props) {
-  const { t } = useI18n();
+  const { t, h } = useI18n();
   const [zoom, setZoom] = useState(false);
   const src = `/api/documents/${encodeURIComponent(docId)}/pages/${page}.png?dpi=${zoom ? 170 : 110}`;
   const pageKey = `${docId}/${page}`;
@@ -73,7 +73,7 @@ export function EvidenceViewer({ docId, page, pages, bbox, evidence, label, onPa
             className="rounded-[3px] border border-rule px-1.5 py-0.5 disabled:opacity-40"
             disabled={idx <= 0}
             onClick={() => onPage(pages[idx - 1])}
-            aria-label="Previous page"
+            aria-label={h("Previous page")}
           >
             ‹
           </button>
@@ -81,7 +81,7 @@ export function EvidenceViewer({ docId, page, pages, bbox, evidence, label, onPa
             className="rounded-[3px] border border-rule px-1.5 py-0.5 disabled:opacity-40"
             disabled={idx < 0 || idx >= pages.length - 1}
             onClick={() => onPage(pages[idx + 1])}
-            aria-label="Next page"
+            aria-label={h("Next page")}
           >
             ›
           </button>
@@ -89,14 +89,14 @@ export function EvidenceViewer({ docId, page, pages, bbox, evidence, label, onPa
             className={`rounded-[3px] border px-1.5 py-0.5 ${zoom ? "border-ink bg-ink text-paper" : "border-rule"}`}
             onClick={() => setZoom((z) => !z)}
           >
-            {zoom ? "1:1" : "Zoom"}
+            {zoom ? "1:1" : h("Zoom")}
           </button>
           <a
             href={examineUrl(docId)}
             target="_blank"
             rel="noreferrer"
             className="rounded-[3px] border border-rule px-1.5 py-0.5 text-ink-2 hover:text-ink"
-            title="Official document on gq.mines.gouv.qc.ca"
+            title={h("Official document on gq.mines.gouv.qc.ca")}
           >
             EXAMINE ↗
           </a>
@@ -105,8 +105,10 @@ export function EvidenceViewer({ docId, page, pages, bbox, evidence, label, onPa
       {DEMO ? (
         <div className="flex min-h-0 flex-1 flex-col items-start gap-3 overflow-auto bg-[#e9e6df] p-5 text-[13px] text-ink-2">
           <p>
-            The public demo does not include the scans (they are not open-licensed). The value below is the row exactly
-            as printed on page {page}. Open the official copy to see it on the scan.
+            {h(
+              "The public demo does not include the scans (they are not open-licensed). The value below is the row exactly as printed on page {page}. Open the official copy to see it on the scan.",
+              { page },
+            )}
           </p>
           <a
             href={examineUrl(docId)}
@@ -114,7 +116,7 @@ export function EvidenceViewer({ docId, page, pages, bbox, evidence, label, onPa
             rel="noreferrer"
             className="rounded-[3px] border border-rule bg-panel px-2.5 py-1 text-ink hover:border-ink-3"
           >
-            {docId}, page {page} on EXAMINE ↗
+            {h("{doc}, page {page} on EXAMINE ↗", { doc: docId, page })}
           </a>
         </div>
       ) : (

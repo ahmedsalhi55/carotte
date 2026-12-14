@@ -10,13 +10,13 @@ import { useI18n } from "@/lib/i18n";
 import type { HoleSummary } from "@/lib/types";
 
 export default function HolesPage() {
-  const { t } = useI18n();
+  const { t, h: tr } = useI18n();
   const { data, error, loading } = useApi<HoleSummary[]>("/api/holes");
   return (
     <div>
       <PageHeader
         title={t("nav.holes")}
-        sub="Every extracted hole, its link to SIGÉOM, the automatic checks and how much of it has been reviewed."
+        sub={tr("Every extracted hole, its link to SIGÉOM, the automatic checks and how much of it has been reviewed.")}
       />
       <ApiState error={error} loading={loading && !data} />
       {data ? (

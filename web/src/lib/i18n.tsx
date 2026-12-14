@@ -160,7 +160,8 @@ const STRINGS = {
   },
 } as const;
 
-const HEADERS_FR: Record<string, string> = {
+/** French for UI phrases and table headers, keyed by the English text. `{n}`-style slots are filled by h(). */
+const FR: Record<string, string> = {
   "Backend": "Moteur",
   "API-equivalent (estimate)": "Équivalent API (estimation)",
   "Avg ms / doc": "ms moy. / doc",
@@ -194,6 +195,101 @@ const HEADERS_FR: Record<string, string> = {
   "Started": "Début",
   "Status": "Statut",
   "Why": "Motif",
+  "Reports": "Rapports",
+  "Interval rows": "Lignes d'intervalle",
+  "Length": "Longueur",
+  "Depth unit": "Unité de profondeur",
+  "Rows": "Lignes",
+  "Flags": "Signalements",
+  "{n} reviewed": "{n} révisées",
+  "{n} errors": "{n} erreurs",
+  "{n} warnings": "{n} avertissements",
+  "Azimuth": "Azimut",
+  "Dip": "Pendage",
+  "Every extracted hole, its link to SIGÉOM, the automatic checks and how much of it has been reviewed.": "Chaque sondage extrait, son lien avec SIGÉOM, les contrôles automatiques et la part déjà révisée.",
+  "GM statutory work reports downloaded from EXAMINE. The scans stay on this machine; links open the official copy.": "Rapports statutaires GM téléchargés depuis EXAMINE. Les numérisations restent sur ce poste ; les liens ouvrent la copie officielle.",
+  "Accuracy measured by `carotte eval`. Every number here can be reproduced from the repository.": "Exactitude mesurée par `carotte eval`. Chaque chiffre peut être reproduit à partir du dépôt.",
+  "No evaluation results yet. Run": "Aucun résultat d'évaluation pour l'instant. Lancez",
+  "Verified: gold values checked against the scans by a person.": "Vérifié : les valeurs de référence ont été contrôlées sur les numérisations par une personne.",
+  "Provisional: {a} of {b} gold holes verified by a person so far.": "Provisoire : {a} sondages de référence sur {b} vérifiés par une personne jusqu'ici.",
+  "Automatic checks against SIGÉOM (matched holes)": "Contrôles automatiques avec SIGÉOM (sondages appariés)",
+  "Field accuracy against the gold set": "Exactitude par champ sur le jeu de référence",
+  "By era: {era}": "Par époque : {era}",
+  "Operational": "Fonctionnement",
+  "Keys in a hole:": "Touches dans un sondage :",
+  "move": "déplacer",
+  "approve": "approuver",
+  "reject": "rejeter",
+  "edit": "modifier",
+  "clear": "effacer",
+  "All": "Tout",
+  "Nothing to review.": "Rien à réviser.",
+  "Plain CSV and GeoPackage that open in Leapfrog, Micromine, Datamine, QGIS or a spreadsheet.": "CSV et GeoPackage simples, lisibles dans Leapfrog, Micromine, Datamine, QGIS ou un tableur.",
+  "Rows to include": "Lignes à inclure",
+  "All rows, with their review status and flags in a column": "Toutes les lignes, avec leur statut de révision et leurs signalements en colonne",
+  "Only rows a reviewer approved or corrected": "Seulement les lignes approuvées ou corrigées par un réviseur",
+  "Preparing…": "Préparation…",
+  "Download .zip": "Télécharger le .zip",
+  "One row per hole: easting, northing (EPSG:26918), elevation, azimuth, dip, length in metres, coordinate source, SIGÉOM id and length check.": "Une ligne par sondage : abscisse, ordonnée (EPSG:26918), élévation, azimut, pendage, longueur en mètres, source des coordonnées, identifiant SIGÉOM et contrôle de longueur.",
+  "Downhole surveys: depth (m), azimuth, dip (negative = down).": "Levés de déviation : profondeur (m), azimut, pendage (négatif = vers le bas).",
+  "From/to in metres, rock code and the original description, untranslated.": "De/à en mètres, code de roche et description d'origine, non traduite.",
+  "From/to in metres, Au in g/t. Below-detection values have an empty au_gpt and below_detection = true; never 0.": "De/à en mètres, Au en g/t. Les valeurs sous la limite de détection ont au_gpt vide et below_detection = true ; jamais 0.",
+  "GeoPackage point layer of the collars in EPSG:26918, for GIS.": "Couche de points GeoPackage des collets en EPSG:26918, pour SIG.",
+  "Units, sign conventions, CRS, licence and attribution, pipeline version and the review filter used.": "Unités, conventions de signe, SCR, licence et attribution, version du pipeline et filtre de révision utilisé.",
+  "Every interval row carries doc_id, page, evidence_text (the printed row), model, confidence, review status and flag codes. Hole ids look like GM08416B_S-2-9: unique across reports and traceable to the source.": "Chaque ligne d'intervalle porte doc_id, page, evidence_text (la ligne imprimée), modèle, confiance, statut de révision et codes de signalement. Les identifiants de sondage ont la forme GM08416B_S-2-9 : uniques d'un rapport à l'autre et traçables jusqu'à la source.",
+  "Local telemetry: every pipeline run, stage timing, errors and model usage. Nothing leaves this machine.": "Télémétrie locale : chaque exécution du pipeline, durée des étapes, erreurs et usage des modèles. Rien ne quitte ce poste.",
+  "Refresh": "Actualiser",
+  "{n} pages": "{n} pages",
+  "Pages triaged": "Pages triées",
+  "{n} rendered": "{n} rendues",
+  "{n} failed or invalid": "{n} en échec ou invalides",
+  "{n} matched to SIGÉOM": "{n} appariés à SIGÉOM",
+  "{l} lith · {a} assay · {s} survey": "{l} litho · {a} analyses · {s} levés",
+  "Errors + warnings": "Erreurs + avertissements",
+  "Model usage (from data/usage_ledger.csv)": "Usage des modèles (data/usage_ledger.csv)",
+  "local, $0": "local, 0 $",
+  "No model calls yet.": "Aucun appel de modèle pour l'instant.",
+  "The API-equivalent figure is what `claude -p` reports for the call at list prices. On the Claude Pro plan nothing is billed per call. Local Ollama calls cost nothing but electricity.": "Le montant « équivalent API » est celui que `claude -p` indique pour l'appel au prix public. Avec l'abonnement Claude Pro, rien n'est facturé à l'appel. Les appels Ollama locaux ne coûtent que l'électricité.",
+  "Stages": "Étapes",
+  "Recent runs": "Exécutions récentes",
+  "Recent document errors": "Erreurs récentes par document",
+  "From the report pages": "D'après les pages des rapports",
+  "From the extracted tables": "D'après les tables extraites",
+  "Not found": "Introuvable",
+  "SQL run on the extracted tables (read-only)": "SQL exécuté sur les tables extraites (lecture seule)",
+  "Cited page": "Page citée",
+  "Previous page": "Page précédente",
+  "Next page": "Page suivante",
+  "Zoom": "Agrandir",
+  "Official document on gq.mines.gouv.qc.ca": "Document officiel sur gq.mines.gouv.qc.ca",
+  "The public demo does not include the scans (they are not open-licensed). The value below is the row exactly as printed on page {page}. Open the official copy to see it on the scan.": "La démo publique n'inclut pas les numérisations (elles ne sont pas sous licence ouverte). La valeur ci-dessous est la ligne telle qu'imprimée à la page {page}. Ouvrez la copie officielle pour la voir sur la numérisation.",
+  "{doc}, page {page} on EXAMINE ↗": "{doc}, page {page} sur EXAMINE ↗",
+  "Select a row first.": "Choisissez d'abord une ligne.",
+  "Enter your name as reviewer first.": "Saisissez d'abord votre nom de réviseur.",
+  "Enter your reviewer name first.": "Saisissez d'abord votre nom de réviseur.",
+  "extracted by": "extrait par",
+  "Change reviewer": "Changer de réviseur",
+  "edited": "modifiée",
+  "Machine translation by {m}": "Traduction automatique par {m}",
+  "below detection: not converted to zero": "sous la limite de détection : jamais converti en zéro",
+  "Field": "Champ",
+  "New value ({type})": "Nouvelle valeur ({type})",
+  "Note (why)": "Note (motif)",
+  "Save": "Enregistrer",
+  "Cancel": "Annuler",
+  "The original value stays in the database and in the edit log; exports use the corrected value.": "La valeur d'origine reste dans la base et dans le journal des modifications ; les exports utilisent la valeur corrigée.",
+  "Page": "Page",
+  "From (as printed, {unit})": "De (tel qu'imprimé, {unit})",
+  "From (as printed)": "De (tel qu'imprimé)",
+  "To": "À",
+  "Description (original language)": "Description (langue d'origine)",
+  "Sample": "Échantillon",
+  "Au as printed": "Au tel qu'imprimé",
+  "Au unit": "Unité Au",
+  "Add": "Ajouter",
+  "A row the model missed, typed from the page. It is kept apart from the model's rows, marked as added by you, and counted as a missed row when recall is measured.": "Une ligne oubliée par le modèle, saisie d'après la page. Elle est gardée à part des lignes du modèle, marquée comme ajoutée par vous, et comptée comme ligne manquée dans la mesure du rappel.",
+  "from SIGÉOM (EPSG:26918)": "d'après SIGÉOM (EPSG:26918)",
+  "report": "rapport",
 };
 
 export type StringKey = keyof (typeof STRINGS)["en"];
@@ -202,11 +298,16 @@ interface Ctx {
   lang: Lang;
   setLang: (l: Lang) => void;
   t: (k: StringKey) => string;
-  /** A table header: its French label when French is selected, else the English text. */
-  h: (label: string) => string;
+  /** A UI phrase or table header: its French text when French is selected, else the English, with `{slots}` filled. */
+  h: (label: string, vars?: Record<string, string | number>) => string;
 }
 
-const I18n = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (k) => STRINGS.en[k], h: (l) => l });
+function fill(text: string, vars?: Record<string, string | number>): string {
+  if (!vars) return text;
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}
+
+const I18n = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (k) => STRINGS.en[k], h: (l, v) => fill(l, v) });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [stored, setStored] = useStored("carotte.lang", "en");
@@ -216,7 +317,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang]);
   const setLang = useCallback((l: Lang) => setStored(l), [setStored]);
   const t = useCallback((k: StringKey) => STRINGS[lang][k], [lang]);
-  const h = useCallback((label: string) => (lang === "fr" ? (HEADERS_FR[label] ?? label) : label), [lang]);
+  const h = useCallback(
+    (label: string, vars?: Record<string, string | number>) => fill(lang === "fr" ? (FR[label] ?? label) : label, vars),
+    [lang],
+  );
   return <I18n.Provider value={{ lang, setLang, t, h }}>{children}</I18n.Provider>;
 }
 

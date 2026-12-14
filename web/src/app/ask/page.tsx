@@ -33,7 +33,7 @@ const MODE: Record<AnswerOut["mode"], [string, string]> = {
 };
 
 export default function AskPage() {
-  const { t } = useI18n();
+  const { t, h } = useI18n();
   const examples = useApi<{ lang: string; question: string }[]>("/api/ask/examples");
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -108,7 +108,7 @@ export default function AskPage() {
               <header className="border-b border-rule-2 px-4 py-2.5">
                 <div className="text-[13.5px] font-medium">{a.question}</div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px] text-ink-3">
-                  <span className={`rounded-[3px] border px-1.5 py-px ${MODE[a.mode][1]}`}>{MODE[a.mode][0]}</span>
+                  <span className={`rounded-[3px] border px-1.5 py-px ${MODE[a.mode][1]}`}>{h(MODE[a.mode][0])}</span>
                   {a.retrieval ? <span>retrieval: {a.retrieval}</span> : null}
                   <span>model: {a.backend}</span>
                 </div>
@@ -135,7 +135,7 @@ export default function AskPage() {
               ) : null}
               {a.sql ? (
                 <div className="border-t border-rule-2 px-4 py-2">
-                  <div className="mb-1 text-[11.5px] uppercase tracking-wide text-ink-3">SQL run on the extracted tables (read-only)</div>
+                  <div className="mb-1 text-[11.5px] uppercase tracking-wide text-ink-3">{h("SQL run on the extracted tables (read-only)")}</div>
                   <pre className="overflow-auto rounded-[3px] bg-quartz px-2.5 py-2 font-mono text-[12px]">{a.sql}</pre>
                   {a.rows.length ? (
                     <div className="mt-2 max-h-64 overflow-auto rounded-[3px] border border-rule">
@@ -166,7 +166,7 @@ export default function AskPage() {
             pages={[open.page]}
             bbox={null}
             evidence={open.snippet || null}
-            label="Cited page"
+            label={h("Cited page")}
             onPage={() => undefined}
             locateNote={false}
           />
