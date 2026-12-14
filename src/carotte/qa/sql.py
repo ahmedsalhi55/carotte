@@ -128,3 +128,21 @@ def run_sql(con: duckdb.DuckDBPyConnection, sql: str) -> SqlResult:
     finally:
         con.rollback()
     return SqlResult(safe, cols, rows[:ROW_LIMIT], len(rows) > ROW_LIMIT)
+
+
+_SIMPLE_AGG = re.compile(
+    r"^\s*select\s+(?P<select>.+?)\s+from\s+(?P<view>qa_\w+)(?P<where>\s+where\s+.+?)?\s*$",
+    re.IGNORECASE | re.DOTALL,
+)
+_COMPLEX = re.compile(r"\b(join|group\s+by|union|with|having|order\s+by|limit)\b", re.IGNORECASE)
+
+
+def provenance_sql(sql: str) -> str | None:
+    """For a simple aggregate over one view (e.g. COUNT(*) ... WHERE ...), the query listing the
+    report pages behind it: same view, same filter. None when the query is not that simple."""
+    m = _SIMPLE_AGG.match(sql.strip().rstrip(";"))
+    if not m or _COMPLEX.search(sql) or m.group("view").lower() not in ALLOWED:
+        return None
+    return (
+        f"select distinct report, page from {m.group('view')}{m.group('where') or ''} order by report, page"
+    )

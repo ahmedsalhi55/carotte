@@ -25,8 +25,12 @@ keyboard, then exports plain CSV and GeoPackage for modelling software.
 - **Reviews and exports**: approve, edit or reject rows (`j`/`k`/`a`/`x`/`e`/`u`), and add rows the
   model missed (`n`). Every action is logged with the original value. Export `collar.csv`, `survey.csv`, `lithology.csv`, `assay.csv`,
   `collars.gpkg` and `metadata.json`.
+- **Answers questions** in English or French with citations: from the report pages (BM25 + local
+  multilingual embeddings) or, for numbers, by a read-only SQL query over the extracted tables that
+  is shown to the user. No evidence means "Not found in the indexed reports."
 - **Runs locally**: extraction through Claude Code on a Pro login (`claude -p`) or fully local with a
-  vision model in Ollama (no key, no internet). Local telemetry records every run (Operations page).
+  vision model in Ollama (no key, no internet). Q&A answers and translations run on a local model by
+  default. Local telemetry records every run (Operations page).
 
 ## Results so far
 
@@ -41,9 +45,13 @@ been verified by a person, so there are no field-accuracy numbers yet.
 | Field accuracy (gold set) | not yet verified | 0 of 6 gold holes |
 | Model time per page (Claude Code, Pro) | 25–29 s | 10 pages |
 | API-equivalent cost per page (estimate from `claude -p`) | $0.006 (Haiku) – $0.068 (Sonnet) | 10 pages |
+| Q&A: correct answer with an expected page cited (`carotte qa-eval`) | 88.9 % | 18 questions |
+| Q&A: "not found" when the reports do not contain the answer | 100 % | 2 questions |
 
 The sample is small (10 pages from 5 reports). These numbers show the pipeline works end to end,
-not that it is accurate at scale.
+not that it is accurate at scale. The Q&A figures use BM25 retrieval and the local `qwen3:4b` model, on a
+20-question bilingual set (`eval/qa_testset.json`) that was also used to tune retrieval, so they are
+optimistic.
 
 ## Run it
 
@@ -59,6 +67,9 @@ uv run carotte tiles                 # geology base-map tiles for the AOI (110 t
 uv run carotte all --limit 5         # acquire → triage → ocr → extract → normalize → validate → match → export
 uv run carotte status                # what is in the store
 uv run carotte eval                  # every metric, written to eval/results.json
+uv run carotte index                 # Q&A index: page text, hole cards, local embeddings if pulled
+uv run carotte ask "Quelle compagnie a foré le trou L-81-4A ?"
+uv run carotte qa-eval               # Q&A test set, written to eval/qa_results.json
 ```
 
 App (two terminals):
@@ -93,7 +104,10 @@ Tests and checks: `uv run pytest`, `uv run mypy`, `uv run ruff check src tests`,
 - **Machine translation of French descriptions** uses a small local model (qwen3:4b): useful as a
   reading aid, but it sometimes leaves or drops abbreviations ("Su verte" lost "Su"). The original
   text is always shown and exported as the reference.
-- **Q&A over the reports is not built.**
+- **Q&A copies OCR errors** when the page text is wrong ("0,4 Enneville" for Senneville), and misses
+  facts whose words the OCR garbled ("VVANKIRK"). Questions about named places (a headframe, a mine)
+  cannot be answered spatially: no place coordinates are in the data, and the model is told not to
+  invent them.
 
 ## Data and licences
 
@@ -106,7 +120,7 @@ Tests and checks: `uv run pytest`, `uv run mypy`, `uv run ruff check src tests`,
 ## Documentation
 
 [docs/RECON.md](docs/RECON.md) (sources and sample) ·
-[docs/DECISIONS.md](docs/DECISIONS.md) (24 decisions) ·
+[docs/DECISIONS.md](docs/DECISIONS.md) (25 decisions) ·
 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) ·
-[docs/LEARNING.md](docs/LEARNING.md) (how each part works, glossary, interview questions) ·
+[docs/LEARNING.md](docs/LEARNING.md) (how each part works, glossary, 26 interview questions) ·
 [PROGRESS.md](PROGRESS.md)

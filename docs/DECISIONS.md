@@ -114,3 +114,12 @@ Format: decision · alternatives · why.
 - **Decision:** `runs` and `run_events` in DuckDB record every command, per-document durations and errors. The Operations page reads them together with the usage ledger.
 - **Alternatives:** OpenTelemetry to a collector; a hosted analytics service.
 - **Why:** nothing leaves the machine, which matches the private-deployment pitch, and SQL over two tables answers the questions an operator asks (throughput, failures, model usage). An OTel exporter can be added later behind the same `track()` calls.
+
+## ADR-025 Q&A: BM25 written out, hole cards, local embeddings, guarded text-to-SQL
+- **Decision:** retrieval over the text of every page (1,280 chunks on the sample) plus one "hole card" per extracted hole (its values with their source pages). BM25 is implemented in about 40 lines, with accent folding and joined identifier tokens ("L-81-4A" → `l814a`), fused by reciprocal rank fusion with cosine similarity on local multilingual embeddings (`snowflake-arctic-embed2` via Ollama) when they are present. Numeric questions go to text-to-SQL over four documented views: one SELECT only, those views only, no file or setting functions, a rolled-back transaction, 200 rows. Answers must cite numbered passages; invalid citations are dropped; no valid citation means "Not found in the indexed reports." Answers by the local `qwen3:4b` by default, `claude -p` optional.
+- **Alternatives:** a vector database; a hosted embedding API; the DuckDB FTS extension; free-form SQL on all tables.
+- **Why:**
+  - At this size (about a thousand chunks) BM25 in memory takes milliseconds, and every score can be explained by hand.
+  - The hole cards fixed a real failure: the page's OCR text did not connect hole L-81-4A to its depth, while the extracted record did.
+  - Views keep report values and SIGÉOM values in separate columns. A first version blended them with `coalesce`, and the answer presented SIGÉOM lengths as report values.
+  - Embeddings are local because nothing may leave the machine and no key may be needed.

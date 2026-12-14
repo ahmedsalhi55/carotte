@@ -69,9 +69,32 @@ page so anyone can check it on the official copy.
    and none low-confidence on a handwritten microfilm sheet. That may be justified or not; only the
    gold-set review can say.
 
-## 4. Reproduce
+## 4. Q&A evaluation
+
+`uv run carotte qa-eval` runs the 20 questions of `eval/qa_testset.json` (12 English, 8 French; two have
+no answer in the reports) and writes `eval/qa_results.json`.
+
+| Metric (BM25 retrieval, local qwen3:4b answers) | Value |
+|---|---|
+| Expected page in the top 3 / top 6 retrieved | 83.3 % / 94.4 % (MRR 0.71) |
+| Answer contains the key fact **and** cites an expected page | 88.9 % (16 / 18) |
+| "Not found" when the answer is not in the reports | 100 % (2 / 2) |
+| "Not found" when it is (false negative) | 5.6 % (1 / 18) |
+
+Read with care:
+- The set is small.
+- Retrieval was tuned after seeing failures on it.
+- Two questions were corrected after the first run (the file lists why).
+- The checks are automatic: page cited, key string present.
+
+Failures:
+- *en08*: the OCR reads "VVANKIRK", "Feb", "Mar", so the honest answer is "not found".
+- *fr04*: the answer copies the OCR "0,4 Enneville" for Senneville.
+
+## 5. Reproduce
 
 ```bash
 uv run carotte normalize && uv run carotte validate && uv run carotte match
 uv run carotte eval
+uv run carotte index && uv run carotte qa-eval
 ```

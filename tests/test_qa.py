@@ -151,3 +151,23 @@ def test_refused_sql_falls_back_to_documents(con: duckdb.DuckDBPyConnection) -> 
     a = ask("How many holes are deeper than 400 m?", con, Retriever(con, None), llm)
     assert a.mode == "not_found" and a.sql == "delete from holes" and "refused" in a.note
     assert con.execute("select count(*) from holes").fetchone() == (1,)  # nothing was deleted
+
+
+def test_aggregate_answers_cite_the_rows_behind_them(con: duckdb.DuckDBPyConnection) -> None:
+    llm = FakeLlm([
+        {"sql": "SELECT COUNT(*) AS n FROM qa_holes WHERE length_m > 100", "reason": "ok"},
+        {"answer": "1 hole."},
+    ])  # fmt: skip
+    a = ask("How many holes are longer than 100 m?", con, Retriever(con, None), llm)
+    assert a.mode == "sql" and a.rows == [[1]]
+    assert [(c.doc_id, c.page) for c in a.citations] == [("GM 37630", 11)]
+
+
+def test_provenance_sql_only_for_simple_queries() -> None:
+    from carotte.qa.sql import provenance_sql
+
+    assert provenance_sql("select count(*) from qa_holes where length_m > 150") == (
+        "select distinct report, page from qa_holes where length_m > 150 order by report, page"
+    )
+    assert provenance_sql("select report, count(*) from qa_assays group by report") is None
+    assert provenance_sql("select count(*) from holes") is None

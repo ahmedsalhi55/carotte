@@ -1,0 +1,468 @@
+{
+  "generated_at": "2026-12-14T19:39:37+00:00",
+  "retrieval_method": "bm25",
+  "answer_backend": "ollama/qwen3:4b-instruct-2507-q4_K_M",
+  "overall": {
+    "questions": 20,
+    "retrieval_hit@1": 55.6,
+    "retrieval_hit@3": 83.3,
+    "retrieval_hit@6": 94.4,
+    "retrieval_mrr": 0.708,
+    "answer_cites_expected_page": 94.4,
+    "answer_contains_key_fact": 88.9,
+    "answer_correct_and_cited": 88.9,
+    "false_not_found": 5.6,
+    "not_found_when_absent": 100.0
+  },
+  "by_language": {
+    "en": {
+      "questions": 12,
+      "retrieval_hit@1": 54.5,
+      "retrieval_hit@3": 90.9,
+      "retrieval_hit@6": 90.9,
+      "retrieval_mrr": 0.712,
+      "answer_cites_expected_page": 90.9,
+      "answer_contains_key_fact": 90.9,
+      "answer_correct_and_cited": 90.9,
+      "false_not_found": 9.1,
+      "not_found_when_absent": 100.0
+    },
+    "fr": {
+      "questions": 8,
+      "retrieval_hit@1": 57.1,
+      "retrieval_hit@3": 71.4,
+      "retrieval_hit@6": 100.0,
+      "retrieval_mrr": 0.702,
+      "answer_cites_expected_page": 100.0,
+      "answer_contains_key_fact": 85.7,
+      "answer_correct_and_cited": 85.7,
+      "false_not_found": 0.0,
+      "not_found_when_absent": 100.0
+    }
+  },
+  "questions": [
+    {
+      "id": "en01",
+      "lang": "en",
+      "question": "Which company drilled hole L-81-4A and what was its ultimate depth?",
+      "answerable": true,
+      "first_relevant_rank": 1,
+      "retrieval": "bm25",
+      "top": [
+        "GM 37630 p11",
+        "GM 37630 p13",
+        "GM 37630 p6"
+      ],
+      "mode": "documents",
+      "answer": "Belmoral Mines' ltd. drilled hole L-81-4A and its ultimate depth was 459' = 139.9 m.",
+      "citations": [
+        "GM 37630 p11"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "en02",
+      "lang": "en",
+      "question": "What was the ultimate depth of hole AN-1 on the Belmoral property?",
+      "answerable": true,
+      "first_relevant_rank": 2,
+      "retrieval": "bm25",
+      "top": [
+        "GM 37630 p48",
+        "GM 37630 p2",
+        "GM 37630 p13"
+      ],
+      "mode": "documents",
+      "answer": "The ultimate depth of hole AN-1 on the Belmoral property was 415'.",
+      "citations": [
+        "GM 37630 p2"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "en03",
+      "lang": "en",
+      "question": "When was hole AN-1 started and completed?",
+      "answerable": true,
+      "first_relevant_rank": 1,
+      "retrieval": "bm25",
+      "top": [
+        "GM 37630 p2",
+        "GM 37630 p48",
+        "GM 37630 p46"
+      ],
+      "mode": "documents",
+      "answer": "Hole AN-1 was started on January 27, 1981 and completed on January 30, 1981.",
+      "citations": [
+        "GM 37630 p2"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "en04",
+      "lang": "en",
+      "question": "Which drilling contractor drilled hole L-81-1?",
+      "answerable": true,
+      "first_relevant_rank": 1,
+      "retrieval": "bm25",
+      "top": [
+        "GM 37630 p3",
+        "GM 37630 p6",
+        "GM 37630 p10"
+      ],
+      "mode": "documents",
+      "answer": "Modern Drilling",
+      "citations": [
+        "GM 37630 p10",
+        "GM 37630 p3",
+        "GM 37630 p4",
+        "GM 37630 p5",
+        "GM 37630 p6"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "en05",
+      "lang": "en",
+      "question": "Where is the Auriac property located?",
+      "answerable": true,
+      "first_relevant_rank": 1,
+      "retrieval": "bm25",
+      "top": [
+        "GM 56594 p3",
+        "GM 56594 p1",
+        "GM 56594 p6"
+      ],
+      "mode": "documents",
+      "answer": "The Auriac property is located in the north-central part of Bourlamaque Township, approximately 10 km east of the town of Val-d'Or, Quebec.",
+      "citations": [
+        "GM 56594 p3",
+        "GM 56594 p5"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "en06",
+      "lang": "en",
+      "question": "What is the project number of the 1998 Auriac diamond drill program?",
+      "answerable": true,
+      "first_relevant_rank": 3,
+      "retrieval": "bm25",
+      "top": [
+        "GM 56594 p1",
+        "GM 56594 p13",
+        "GM 56594 p2"
+      ],
+      "mode": "documents",
+      "answer": "The project number of the 1998 Auriac diamond drill program is 402.",
+      "citations": [
+        "GM 56594 p2"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "en07",
+      "lang": "en",
+      "question": "What were the azimuth and dip of hole SK13-15 on the Simkar project?",
+      "answerable": true,
+      "first_relevant_rank": 1,
+      "retrieval": "bm25",
+      "top": [
+        "GM 68585 p2",
+        "GM 68585 p3",
+        "GM 68585 p4"
+      ],
+      "mode": "documents",
+      "answer": "The azimuth and dip of hole SK13-15 on the Simkar project were 227.4 and -89.0, respectively, as stated in passage [1].",
+      "citations": [
+        "GM 68585 p2"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "en08",
+      "lang": "en",
+      "question": "What was the ultimate depth of the Vankirk Mines hole drilled in February and March 1956?",
+      "answerable": true,
+      "first_relevant_rank": null,
+      "retrieval": "bm25",
+      "top": [
+        "GM 04429 p22",
+        "GM 37630 p6",
+        "GM 37630 p10"
+      ],
+      "mode": "not_found",
+      "answer": "Not found in the indexed reports.",
+      "citations": [],
+      "cites_expected": false,
+      "contains_expected": false,
+      "sql": null
+    },
+    {
+      "id": "en09",
+      "lang": "en",
+      "question": "What is described between 145.0 and 149.3 in hole S-2-9?",
+      "answerable": true,
+      "first_relevant_rank": 1,
+      "retrieval": "bm25",
+      "top": [
+        "GM 08416-B p13",
+        "GM 08416-B p13",
+        "GM 56594 p89"
+      ],
+      "mode": "documents",
+      "answer": "Quartz and tourmaline vein, containing rare cubes of pyrite and same feldspars. Cutting the vein are some schist stringers.",
+      "citations": [
+        "GM 08416-B p13"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "en10",
+      "lang": "en",
+      "question": "How many claims did the company examined in the 1939 Bourlamaque examination report hold?",
+      "answerable": true,
+      "first_relevant_rank": 2,
+      "retrieval": "bm25",
+      "top": [
+        "GM 51295 p17",
+        "GM 06922 p2",
+        "GM 51295 p17"
+      ],
+      "mode": "documents",
+      "answer": "The company examined in the 1939 Bourlamaque examination report, Mvl amaoue Gold Mires Ltd., held a group of 11 claims and 2 fractions.",
+      "citations": [
+        "GM 06922 p2"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "en11",
+      "lang": "en",
+      "question": "How many mining claims make up the Bourlamaque property of Ressources Orient?",
+      "answerable": true,
+      "first_relevant_rank": 2,
+      "retrieval": "bm25",
+      "top": [
+        "GM 51295 p17",
+        "GM 51295 p4",
+        "GM 51295 p16"
+      ],
+      "mode": "documents",
+      "answer": "The Bourlamaque property of Ressources Orient is made up of 24 mining claims.",
+      "citations": [
+        "GM 51295 p16"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "en12",
+      "lang": "en",
+      "question": "What was the gold reserve of the Sigma mine in 2020?",
+      "answerable": false,
+      "first_relevant_rank": null,
+      "retrieval": "bm25",
+      "top": [
+        "GM 51295 p17",
+        "GM 51295 p17",
+        "GM 01130 p3"
+      ],
+      "mode": "not_found",
+      "answer": "Not found in the indexed reports.",
+      "citations": [],
+      "cites_expected": false,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "fr01",
+      "lang": "fr",
+      "question": "Quelle est la superficie de la propriété Bourlamaque de Ressources Orient ?",
+      "answerable": true,
+      "first_relevant_rank": 6,
+      "retrieval": "bm25",
+      "top": [
+        "GM 51295 p16",
+        "GM 51295 p42",
+        "GM 51295 p48"
+      ],
+      "mode": "documents",
+      "answer": "La superficie de la propriété Bourlamaque de Ressources Orient est de 343 hectares (920 acres).",
+      "citations": [
+        "GM 51295 p16",
+        "GM 51295 p4"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "fr02",
+      "lang": "fr",
+      "question": "Qui a rédigé le journal des sondages de Louvem en mars 1979 ?",
+      "answerable": true,
+      "first_relevant_rank": 1,
+      "retrieval": "bm25",
+      "top": [
+        "GM 35028 p2",
+        "GM 51295 p16",
+        "GM 51295 p9"
+      ],
+      "mode": "documents",
+      "answer": "Le journal des sondages de Louvem en mars 1979 a été rédigé par J-Y Blouin. Cela est indiqué dans le passage [1] : \"Journal : J-Y Blouin Date : Mars 1979\".",
+      "citations": [
+        "GM 35028 p2"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "fr03",
+      "lang": "fr",
+      "question": "Quel est le numéro de claim inscrit sur la feuille du journal de sondages de Louvem datée de mars 1979 ?",
+      "answerable": true,
+      "first_relevant_rank": 1,
+      "retrieval": "bm25",
+      "top": [
+        "GM 35028 p2",
+        "GM 51295 p16",
+        "GM 35028 p3"
+      ],
+      "mode": "documents",
+      "answer": "Le numéro de claim inscrit sur la feuille du journal de sondages de Louvem datée de mars 1979 est A 55 863.",
+      "citations": [
+        "GM 35028 p2"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "fr04",
+      "lang": "fr",
+      "question": "Dans quel canton se trouvent les sondages du ministère des Mines du rapport GM 13856 ?",
+      "answerable": true,
+      "first_relevant_rank": 4,
+      "retrieval": "bm25",
+      "top": [
+        "GM 13856 p1",
+        "GM 51295 p4",
+        "GM 51295 p18"
+      ],
+      "mode": "documents",
+      "answer": "Les sondages du ministère des Mines du rapport GM 13856 se trouvent dans le canton de 0,4 Enneville.",
+      "citations": [
+        "GM 13856 p4",
+        "GM 13856 p5"
+      ],
+      "cites_expected": true,
+      "contains_expected": false,
+      "sql": null
+    },
+    {
+      "id": "fr05",
+      "lang": "fr",
+      "question": "Quelle est la profondeur totale du sondage 817-24 de Louvem ?",
+      "answerable": true,
+      "first_relevant_rank": 1,
+      "retrieval": "bm25",
+      "top": [
+        "GM 35028 p4",
+        "GM 35028 p5",
+        "GM 35028 p4"
+      ],
+      "mode": "documents",
+      "answer": "La profondeur totale du sondage 817-24 de Louvem est de 603 = 183.8 m.",
+      "citations": [
+        "GM 35028 p4",
+        "GM 35028 p5"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "fr06",
+      "lang": "fr",
+      "question": "Quelle compagnie a foré le trou L-81-4A ?",
+      "answerable": true,
+      "first_relevant_rank": 1,
+      "retrieval": "bm25",
+      "top": [
+        "GM 37630 p11",
+        "GM 51295 p29",
+        "GM 51295 p21"
+      ],
+      "mode": "documents",
+      "answer": "La compagnie qui a foré le trou L-81-4A est Belmoral Mines' ltd. (p. 11).",
+      "citations": [
+        "GM 37630 p11"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "fr07",
+      "lang": "fr",
+      "question": "Quelle roche est décrite de 180.45 à 241.75 pieds dans le sondage de Ressources Orient ?",
+      "answerable": true,
+      "first_relevant_rank": 2,
+      "retrieval": "bm25",
+      "top": [
+        "GM 51295 p6",
+        "GM 51295 p22",
+        "GM 51295 p22"
+      ],
+      "mode": "documents",
+      "answer": "La roche décrite de 180.45 à 241.75 pieds dans le sondage de Ressources Orient est le BASALTE.",
+      "citations": [
+        "GM 51295 p22"
+      ],
+      "cites_expected": true,
+      "contains_expected": true,
+      "sql": null
+    },
+    {
+      "id": "fr08",
+      "lang": "fr",
+      "question": "Quel était le prix de l'once d'or en 1981 ?",
+      "answerable": false,
+      "first_relevant_rank": null,
+      "retrieval": "bm25",
+      "top": [
+        "GM 37630 p10",
+        "GM 37630 p6",
+        "GM 37630 p3"
+      ],
+      "mode": "not_found",
+      "answer": "Introuvable dans les rapports indexés.",
+      "citations": [],
+      "cites_expected": false,
+      "contains_expected": true,
+      "sql": null
+    }
+  ],
+  "note": "Automatic checks (expected page cited, key string present). Not a human judgement of answer quality."
+}

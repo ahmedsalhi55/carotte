@@ -18,7 +18,7 @@ from typing import Any, Protocol
 import duckdb
 
 from carotte.qa.index import Retriever
-from carotte.qa.sql import SCHEMA_DOC, SqlResult, UnsafeSqlError, run_sql
+from carotte.qa.sql import SCHEMA_DOC, SqlResult, UnsafeSqlError, provenance_sql, run_sql
 from carotte.qa.text import guess_language, snippet
 
 NOT_FOUND = {"en": "Not found in the indexed reports.", "fr": "Introuvable dans les rapports indexés."}
@@ -92,8 +92,11 @@ If the question needs data that is not in these views
 (for example coordinates of a named mine or headframe), return sql = null and explain in reason.
 Never invent coordinates or values."""
 
-SUMMARY_SYSTEM = """You state the result of a database query in {lang_name}, in one or two sentences, using \
-only the rows given. Copy numbers exactly. Do not add facts that are not in the rows."""
+SUMMARY_SYSTEM = (
+    "You state the result of a database query in {lang_name}, as one or two complete sentences "
+    "that repeat what was asked (never a bare number), using only the rows given. Copy numbers "
+    "exactly. Do not add facts that are not in the rows."
+)
 
 
 def _lang_name(lang: str) -> str:
@@ -157,6 +160,14 @@ def answer_sql(question: str, con: duckdb.DuckDBPyConnection, llm: Llm) -> Answe
             if r[ri] is not None and r[pi] is not None and (str(r[ri]), int(r[pi])) not in seen:
                 seen.add((str(r[ri]), int(r[pi])))
                 cites.append(Citation(str(r[ri]), int(r[pi]), ""))
+    if not cites and (prov := provenance_sql(res.sql)):
+        try:  # an aggregate: cite the pages of the rows it was computed from
+            for rep, pg in run_sql(con, prov).rows[:20]:
+                if rep is not None and pg is not None:
+                    label = "ligne comptée dans le résultat" if lang == "fr" else "row counted in the result"
+                    cites.append(Citation(str(rep), int(pg), label))
+        except (UnsafeSqlError, duckdb.Error):
+            pass
     if not res.rows:
         text = (
             "No rows match in the extracted tables."
