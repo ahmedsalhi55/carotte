@@ -30,3 +30,9 @@ web/playwright-report/
 .idea/
 .vscode/
 *.swp
+
+# generated: copied from node_modules by web/scripts/copy-maplibre-worker.mjs
+web/public/maplibre-gl-worker.mjs
+
+# local Claude Code settings
+.claude/settings.local.json

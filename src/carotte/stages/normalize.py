@@ -116,6 +116,7 @@ def _lang(page_lang: str) -> Lang:
 # --- evidence boxes ---------------------------------------------------------------------
 
 _DIGITS = re.compile(r"[^0-9]")
+_RANGE_SPLIT = re.compile(r"[-–—]+")
 
 
 @dataclass
@@ -135,7 +136,8 @@ class PageWords:
         best: list[Word] = []
         best_hits = 0
         for ws in lines.values():
-            digits = {_DIGITS.sub("", w[4]) for w in ws}
+            # a printed range such as "230.7'-213.2'" is often one OCR token: split it
+            digits = {_DIGITS.sub("", part) for w in ws for part in [w[4], *_RANGE_SPLIT.split(w[4])]}
             hits = sum(1 for k in keys if k in digits)
             if hits > best_hits:
                 best, best_hits = ws, hits

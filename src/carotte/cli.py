@@ -182,6 +182,25 @@ def run_all(
 
 
 @app.command()
+def tiles() -> None:
+    """Pre-fetch the geology base-map tiles for the AOI (SIGÉOM WMS, CC-BY 4.0), politely."""
+    from carotte.http import PoliteClient
+    from carotte.sources import wms
+
+    s = get_settings()
+    todo = [t for t in wms.aoi_tiles() if not wms.tile_path(s.data_dir / "cache", *t).exists()]
+    typer.echo(
+        f"{len(wms.aoi_tiles())} tiles for the AOI, {len(todo)} to fetch (1 every {s.http_min_interval_s} s)"
+    )
+    with PoliteClient(s.user_agent, s.data_dir / "cache" / "http", s.http_min_interval_s) as c:
+        for i, (z, x, y) in enumerate(todo, 1):
+            wms.get_tile(c, s.data_dir / "cache", z, x, y)
+            if i % 20 == 0:
+                typer.echo(f"  {i}/{len(todo)}")
+    typer.echo("done")
+
+
+@app.command()
 def status() -> None:
     """Show what is in the store: documents, pages, holes, flags, checks, recent runs."""
     import json

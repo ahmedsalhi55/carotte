@@ -1,0 +1,552 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { EvidenceViewer } from "@/components/EvidenceViewer";
+import { ApiState } from "@/components/Shell";
+import { StripLog } from "@/components/StripLog";
+import { CheckChip, FlagBadge, ReviewMark, SeverityMark } from "@/components/ui";
+import { postJson, useApi } from "@/lib/api";
+import { deg, gpt, metres, num, pct } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import type { AnyRow, AssayRow, HoleDetail, LithologyRow, Meta, RowTable, SurveyRow } from "@/lib/types";
+import { useReviewer } from "@/lib/useReviewer";
+
+type Selection = { table: RowTable | "holes"; rowId: string; field?: string } | null;
+
+export function HoleView({ uid }: { uid: string }) {
+  const { t } = useI18n();
+  const { data, error, loading, reload } = useApi<HoleDetail>(`/api/holes/${uid}`);
+  const meta = useApi<Meta>("/api/meta");
+  const [tab, setTab] = useState<RowTable>("lithology");
+  const [sel, setSel] = useState<Selection>(null);
+  const [page, setPage] = useState<number | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const { reviewer, setReviewer } = useReviewer();
+
+  const rows: AnyRow[] = useMemo(() => (data ? data[tab] : []), [data, tab]);
+  const current = useMemo<AnyRow | null>(() => {
+    if (!data || !sel || sel.table === "holes") return null;
+    return data[sel.table].find((r) => r.row_id === sel.rowId) ?? null;
+  }, [data, sel]);
+
+  // First selection once the data arrives: the row from ?row= (review-queue links), else
+  // the first row. Done while rendering, guarded by `initialised` (React's pattern for
+  // adjusting state when data changes), so no effect is needed.
+  const [initialised, setInitialised] = useState(false);
+  if (data && !initialised) {
+    setInitialised(true);
+    const want = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("row");
+    const tables = ["lithology", "assays", "surveys"] as const;
+    const hitTable = tables.find((tb) => data[tb].some((r) => r.row_id === want));
+    const startTable = hitTable ?? tables.find((tb) => data[tb].length > 0) ?? "lithology";
+    const row = hitTable ? data[hitTable].find((r) => r.row_id === want) : data[startTable][0];
+    setTab(startTable);
+    if (row) {
+      setSel({ table: startTable, rowId: row.row_id });
+      setPage(row.page);
+    } else setPage(data.hole.pages[0] ?? 1);
+  }
+
+  const select = useCallback(
+    (table: RowTable, rowId: string) => {
+      setTab(table);
+      setSel({ table, rowId });
+      const r = data?.[table].find((x) => x.row_id === rowId);
+      if (r) setPage(r.page);
+      setEditing(false);
+    },
+    [data],
+  );
+
+  const act = useCallback(
+    async (status: "approved" | "rejected" | "unreviewed") => {
+      if (!current || !reviewer) {
+        setMsg(reviewer ? "Select a row first." : "Enter your name as reviewer first.");
+        return;
+      }
+      setBusy(true);
+      try {
+        await postJson("/api/review/status", { table: tab, row_id: current.row_id, status, reviewer });
+        reload();
+        setMsg(null);
+      } catch (e) {
+        setMsg((e as Error).message);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [current, reviewer, tab, reload],
+  );
+
+  // Keyboard: j/k move, a approve, x reject, u clear, e edit, 1/2/3 tables.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const i = rows.findIndex((r) => r.row_id === sel?.rowId);
+      if (e.key === "j" || e.key === "ArrowDown") {
+        const n = rows[Math.min(i + 1, rows.length - 1)];
+        if (n) select(tab, n.row_id);
+        e.preventDefault();
+      } else if (e.key === "k" || e.key === "ArrowUp") {
+        const n = rows[Math.max(i - 1, 0)];
+        if (n) select(tab, n.row_id);
+        e.preventDefault();
+      } else if (e.key === "a") void act("approved");
+      else if (e.key === "x") void act("rejected");
+      else if (e.key === "u") void act("unreviewed");
+      else if (e.key === "e") setEditing(true);
+      else if (e.key === "1") setTab("lithology");
+      else if (e.key === "2") setTab("assays");
+      else if (e.key === "3") setTab("surveys");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [rows, sel, tab, select, act]);
+
+  useEffect(() => {
+    document.querySelector("tr.selected")?.scrollIntoView({ block: "nearest" });
+  }, [sel]);
+
+  if (error || (loading && !data)) return <ApiState error={error} loading={loading} />;
+  if (!data) return null;
+  const h = data.hole;
+  const m = data.match;
+  const evidence = current ? current.evidence_text : sel?.field ? h.field_provenance[sel.field]?.evidence_text : null;
+  const bbox = current ? current.bbox : null;
+
+  return (
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(380px,42%)]">
+      <div className="flex min-h-0 flex-col overflow-hidden">
+        {/* Header */}
+        <header className="border-b border-rule bg-panel px-5 pb-3 pt-4">
+          <div className="flex items-baseline gap-3">
+            <Link href="/holes" className="text-[12.5px] text-ink-3 hover:text-ink">
+              ← Holes
+            </Link>
+            <h1 className="text-[20px] font-semibold tracking-tight">{h.hole_id_raw}</h1>
+            <span className="text-[13px] text-ink-2">
+              {h.doc_id}
+              {h.year ? ` · ${h.year}` : ""}
+              {h.company ? ` · ${h.company}` : ""}
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {m?.sigeom_id ? (
+              <span className="mr-1 text-[12px] text-ink-2">
+                SIGÉOM <span className="num">{m.sigeom_hole_id}</span> ({m.method.replace("_", " ")})
+              </span>
+            ) : (
+              <span className="mr-1 text-[12px] text-ink-3">No SIGÉOM match</span>
+            )}
+            <CheckChip label="Length" value={m?.length_check ?? null} detail={m?.length_diff_pct != null ? pct(m.length_diff_pct) : undefined} />
+            <CheckChip label="Azimuth" value={m?.azimuth_check ?? null} detail={m?.azimuth_diff != null ? deg(m.azimuth_diff) : undefined} />
+            <CheckChip label="Dip" value={m?.dip_check ?? null} detail={m?.dip_diff != null ? deg(m.dip_diff) : undefined} />
+            <span className="ml-2 text-[12px] text-ink-3">
+              extracted by {h.method} · {h.model}
+            </span>
+          </div>
+          <UnitBanner detail={data} reviewer={reviewer} onDone={reload} />
+        </header>
+
+        <div className="grid min-h-0 flex-1 grid-cols-[150px_minmax(0,1fr)] overflow-hidden">
+          <div className="overflow-auto border-r border-rule bg-panel px-1 py-3">
+            <StripLog
+              lithology={data.lithology}
+              assays={data.assays}
+              lengthM={h.length_m}
+              selected={sel?.rowId ?? null}
+              onSelect={select}
+            />
+          </div>
+
+          <div className="flex min-h-0 flex-col">
+            <Collar detail={data} onField={(field, p) => { setSel({ table: "holes", rowId: h.hole_uid, field }); setPage(p); }} />
+
+            {/* Review toolbar */}
+            <div className="flex flex-wrap items-center gap-2 border-y border-rule bg-panel px-4 py-2 text-[12.5px]">
+              <div className="flex gap-px rounded-[3px] border border-rule p-px">
+                {(["lithology", "assays", "surveys"] as const).map((tb, i) => (
+                  <button
+                    key={tb}
+                    onClick={() => setTab(tb)}
+                    className={`rounded-[2px] px-2.5 py-1 ${tab === tb ? "bg-ink text-paper" : "text-ink-2 hover:bg-rule-2"}`}
+                  >
+                    {t(tb === "lithology" ? "hole.lithology" : tb === "assays" ? "hole.assays" : "hole.surveys")}{" "}
+                    <span className="num opacity-70">{data[tb].length}</span>
+                    <kbd className="ml-1.5 hidden xl:inline">{i + 1}</kbd>
+                  </button>
+                ))}
+              </div>
+              <div className="ml-auto flex items-center gap-1.5">
+                {reviewer ? (
+                  <button className="text-ink-3 hover:text-ink" onClick={() => setReviewer("")} title="Change reviewer">
+                    {reviewer}
+                  </button>
+                ) : (
+                  <input
+                    placeholder={t("review.who")}
+                    className="w-32 rounded-[3px] border border-rule px-2 py-1"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") setReviewer((e.target as HTMLInputElement).value.trim());
+                    }}
+                  />
+                )}
+                <ToolButton onClick={() => act("approved")} disabled={busy} k="a" tone="pine">
+                  {t("review.approve")}
+                </ToolButton>
+                <ToolButton onClick={() => act("rejected")} disabled={busy} k="x" tone="brick">
+                  {t("review.reject")}
+                </ToolButton>
+                <ToolButton onClick={() => setEditing(true)} disabled={busy || !current} k="e">
+                  {t("review.edit")}
+                </ToolButton>
+                <ToolButton onClick={() => act("unreviewed")} disabled={busy} k="u">
+                  {t("review.undo")}
+                </ToolButton>
+              </div>
+            </div>
+            {msg ? <div className="bg-amber-soft px-4 py-1.5 text-[12.5px] text-amber">{msg}</div> : null}
+            {editing && current ? (
+              <EditPanel
+                key={`${tab}-${current.row_id}`}
+                table={tab}
+                row={current}
+                editable={meta.data?.editable[tab] ?? {}}
+                reviewer={reviewer}
+                onClose={() => setEditing(false)}
+                onSaved={() => {
+                  setEditing(false);
+                  reload();
+                }}
+              />
+            ) : null}
+
+            <div className="min-h-0 flex-1 overflow-auto">
+              {tab === "lithology" ? (
+                <LithologyTable rows={data.lithology} sel={sel?.rowId} onSelect={(id) => select("lithology", id)} />
+              ) : tab === "assays" ? (
+                <AssayTable rows={data.assays} sel={sel?.rowId} onSelect={(id) => select("assays", id)} />
+              ) : (
+                <SurveyTable rows={data.surveys} sel={sel?.rowId} onSelect={(id) => select("surveys", id)} />
+              )}
+            </div>
+            {current?.flags.length ? (
+              <div className="border-t border-rule bg-panel px-4 py-2 text-[12px]">
+                {current.flags.map((f, i) => (
+                  <div key={i} className="flex gap-2 py-0.5">
+                    <FlagBadge flag={f} />
+                    <span className="text-ink-2">{f.message}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <div className="min-h-0 border-l border-rule bg-panel">
+        {page ? (
+          <EvidenceViewer
+            docId={current?.doc_id ?? h.doc_id}
+            page={page}
+            pages={h.pages}
+            bbox={bbox}
+            evidence={evidence ?? null}
+            label={
+              current
+                ? `${tab} row ${current.row_no + 1} · ${current.confidence} confidence · ${current.model}`
+                : sel?.field
+                  ? `collar field: ${sel.field}`
+                  : undefined
+            }
+            onPage={setPage}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function ToolButton({
+  children, onClick, disabled, k, tone,
+}: { children: React.ReactNode; onClick: () => void; disabled?: boolean; k: string; tone?: "pine" | "brick" }) {
+  const toneCls =
+    tone === "pine" ? "hover:border-pine hover:text-pine" : tone === "brick" ? "hover:border-brick hover:text-brick" : "hover:border-ink-3";
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex items-center gap-1.5 rounded-[3px] border border-rule px-2 py-1 text-ink-2 disabled:opacity-40 ${toneCls}`}
+    >
+      {children}
+      <kbd>{k}</kbd>
+    </button>
+  );
+}
+
+function UnitBanner({ detail, reviewer, onDone }: { detail: HoleDetail; reviewer: string; onDone: () => void }) {
+  const { t } = useI18n();
+  const src = detail.hole.depth_unit_source;
+  const [busy, setBusy] = useState(false);
+  if (src !== "none" && src !== "sigeom_length") return null;
+  const set = async (unit: "ft" | "m") => {
+    if (!reviewer) return;
+    setBusy(true);
+    try {
+      await postJson("/api/review/unit", {
+        doc_id: detail.hole.doc_id, hole_key: detail.hole.hole_key, unit, reviewer,
+        note: src === "sigeom_length" ? "confirmed SIGÉOM-length proposal" : "set by reviewer",
+      });
+      onDone();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const proposal = detail.unit_overrides.find((o) => o.source === "sigeom_length");
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-[3px] border border-amber/30 bg-amber-soft px-3 py-1.5 text-[12.5px] text-amber">
+      <span>{src === "none" ? t("hole.unitMissing") : t("hole.unitProposed")}</span>
+      {proposal?.note ? <span className="num text-[11.5px] opacity-80">({proposal.note})</span> : null}
+      <span className="ml-auto flex items-center gap-1">
+        {t("hole.setUnit")}:
+        {(["ft", "m"] as const).map((u) => (
+          <button
+            key={u}
+            disabled={busy || !reviewer}
+            onClick={() => set(u)}
+            title={reviewer ? undefined : "Enter your reviewer name first"}
+            className="rounded-[3px] border border-amber/40 bg-panel px-2 py-0.5 text-ink hover:border-amber disabled:opacity-50"
+          >
+            {u}
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+function Collar({ detail, onField }: { detail: HoleDetail; onField: (field: string, page: number) => void }) {
+  const { t } = useI18n();
+  const h = detail.hole;
+  const s = detail.sigeom;
+  const prov = h.field_provenance;
+  const cell = (label: string, value: string, field?: string, sub?: string) => {
+    const p = field ? prov[field] : undefined;
+    return (
+      <div className="min-w-0">
+        <div className="text-[11px] uppercase tracking-wide text-ink-3">{label}</div>
+        {p ? (
+          <button
+            onClick={() => onField(field as string, p.page)}
+            className="num text-left text-[13px] underline decoration-rule decoration-dotted underline-offset-2 hover:decoration-oxide"
+            title={`${t("hole.source")}: p. ${p.page} — ${p.evidence_text ?? ""}`}
+          >
+            {value}
+          </button>
+        ) : (
+          <div className="num text-[13px]">{value}</div>
+        )}
+        {sub ? <div className="num text-[11px] text-ink-3">{sub}</div> : null}
+      </div>
+    );
+  };
+  return (
+    <div className="grid grid-cols-3 gap-x-4 gap-y-2.5 bg-panel px-4 py-3 lg:grid-cols-6">
+      {cell(
+        "Easting / Northing",
+        h.easting != null ? `${num(h.easting, 0)} / ${num(h.northing, 0)}` : (h.easting_raw ?? "—"),
+        h.coords_source === "report" ? "easting_or_departure" : undefined,
+        h.coords_source === "sigeom" ? "from SIGÉOM (EPSG:26918)" : undefined,
+      )}
+      {cell("Grid in report", h.grid_type.replaceAll("_", " "), prov.easting_or_departure ? "easting_or_departure" : undefined,
+        h.easting_raw ? `report: ${h.easting_raw} / ${h.northing_raw ?? "—"}` : undefined)}
+      {cell("Azimuth", deg(h.azimuth), "azimuth", s?.azimuth != null ? `SIGÉOM ${deg(s.azimuth)}` : undefined)}
+      {cell("Dip", deg(h.dip), "dip", s?.dip != null ? `SIGÉOM ${deg(s.dip)}` : undefined)}
+      {cell("Length", metres(h.length_m), "length", s?.length_m != null ? `SIGÉOM ${metres(s.length_m)}` : undefined)}
+      {cell("Depth unit", `${h.depth_unit ?? "—"} (${h.depth_unit_source.replaceAll("_", " ")})`)}
+    </div>
+  );
+}
+
+function Depth({ m, raw, unit }: { m: number | null; raw: string | null; unit: string | null }) {
+  return (
+    <span title={raw ? `printed: ${raw}${unit ? ` ${unit}` : ""}` : undefined}>
+      {m === null ? <span className="text-ink-3">{raw ?? "—"}</span> : num(m, 2)}
+    </span>
+  );
+}
+
+function rowCls(id: string, sel?: string, status?: string) {
+  return `selectable ${id === sel ? "selected" : ""} ${status === "rejected" ? "opacity-50" : ""}`;
+}
+
+function LithologyTable({ rows, sel, onSelect }: { rows: LithologyRow[]; sel?: string; onSelect: (id: string) => void }) {
+  return (
+    <table className="data">
+      <thead>
+        <tr>
+          <th className="w-4" />
+          <th className="w-4" />
+          <th className="text-right">From m</th>
+          <th className="text-right">To m</th>
+          <th>Description (original)</th>
+          <th>p.</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.row_id} className={rowCls(r.row_id, sel, r.review_status)} onClick={() => onSelect(r.row_id)}>
+            <td><SeverityMark flags={r.flags} /></td>
+            <td><ReviewMark status={r.review_status} /></td>
+            <td className="num text-right"><Depth m={r.from_m} raw={r.from_raw} unit={r.depth_unit} /></td>
+            <td className="num text-right"><Depth m={r.to_m} raw={r.to_raw} unit={r.depth_unit} /></td>
+            <td className="max-w-[520px]">
+              {r.rock_code_raw ? <span className="mr-1.5 font-mono text-[12px] text-ink-2">{r.rock_code_raw}</span> : null}
+              {r.description_raw}
+              {r.edited_fields.length ? <span className="ml-1 text-[11px] text-slate">(edited)</span> : null}
+            </td>
+            <td className="num text-ink-3">{r.page}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function AssayTable({ rows, sel, onSelect }: { rows: AssayRow[]; sel?: string; onSelect: (id: string) => void }) {
+  return (
+    <table className="data">
+      <thead>
+        <tr>
+          <th className="w-4" />
+          <th className="w-4" />
+          <th>Sample</th>
+          <th className="text-right">From m</th>
+          <th className="text-right">To m</th>
+          <th className="text-right">Au g/t</th>
+          <th>As printed</th>
+          <th>p.</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.row_id} className={rowCls(r.row_id, sel, r.review_status)} onClick={() => onSelect(r.row_id)}>
+            <td><SeverityMark flags={r.flags} /></td>
+            <td><ReviewMark status={r.review_status} /></td>
+            <td className="num">{r.sample_id ?? "—"}</td>
+            <td className="num text-right"><Depth m={r.from_m} raw={r.from_raw} unit={r.depth_unit} /></td>
+            <td className="num text-right"><Depth m={r.to_m} raw={r.to_raw} unit={r.depth_unit} /></td>
+            <td className="num text-right">
+              {r.below_detection ? (
+                <span className="text-ink-3" title="below detection: not converted to zero">
+                  &lt;DL{r.detection_limit_gpt != null ? ` (${gpt(r.detection_limit_gpt)})` : ""}
+                </span>
+              ) : (
+                gpt(r.au_gpt)
+              )}
+            </td>
+            <td className="num text-ink-2">
+              {r.au_value_raw ?? "—"} <span className="text-ink-3">{r.au_unit_raw ?? ""}</span>
+            </td>
+            <td className="num text-ink-3">{r.page}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function SurveyTable({ rows, sel, onSelect }: { rows: SurveyRow[]; sel?: string; onSelect: (id: string) => void }) {
+  return (
+    <table className="data">
+      <thead>
+        <tr>
+          <th className="w-4" />
+          <th className="w-4" />
+          <th className="text-right">Depth m</th>
+          <th className="text-right">Azimuth</th>
+          <th className="text-right">Dip</th>
+          <th>As printed</th>
+          <th>p.</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.row_id} className={rowCls(r.row_id, sel, r.review_status)} onClick={() => onSelect(r.row_id)}>
+            <td><SeverityMark flags={r.flags} /></td>
+            <td><ReviewMark status={r.review_status} /></td>
+            <td className="num text-right"><Depth m={r.depth_m} raw={r.depth_raw} unit={r.depth_unit} /></td>
+            <td className="num text-right">{deg(r.azimuth)}</td>
+            <td className="num text-right">{deg(r.dip)}</td>
+            <td className="num text-ink-2">{[r.depth_raw, r.azimuth_raw, r.dip_raw].filter(Boolean).join(" · ")}</td>
+            <td className="num text-ink-3">{r.page}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function EditPanel({
+  table, row, editable, reviewer, onClose, onSaved,
+}: {
+  table: RowTable; row: AnyRow; editable: Record<string, string>; reviewer: string;
+  onClose: () => void; onSaved: () => void;
+}) {
+  const fields = Object.keys(editable);
+  const [field, setField] = useState(fields[0] ?? "");
+  const current = (row as unknown as Record<string, unknown>)[field];
+  const [value, setValue] = useState(current == null ? "" : String(current));
+  const [note, setNote] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const chooseField = (f: string) => {
+    setField(f);
+    const v = (row as unknown as Record<string, unknown>)[f];
+    setValue(v == null ? "" : String(v));
+  };
+  const save = async () => {
+    if (!reviewer) return setErr("Enter your reviewer name first.");
+    try {
+      await postJson("/api/review/edit", {
+        table, row_id: row.row_id, field, value: value === "" ? null : value, reviewer, note: note || null,
+      });
+      onSaved();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-end gap-2 border-b border-rule bg-quartz px-4 py-2.5 text-[12.5px]">
+      <label className="flex flex-col gap-0.5">
+        <span className="text-ink-3">Field</span>
+        <select value={field} onChange={(e) => chooseField(e.target.value)} className="rounded-[3px] border border-rule bg-panel px-1.5 py-1">
+          {fields.map((f) => (
+            <option key={f} value={f}>{f}</option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-0.5">
+        <span className="text-ink-3">New value ({editable[field]})</span>
+        <input autoFocus value={value} onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") void save(); if (e.key === "Escape") onClose(); }}
+          className="num w-40 rounded-[3px] border border-rule bg-panel px-2 py-1" />
+      </label>
+      <label className="flex flex-1 flex-col gap-0.5">
+        <span className="text-ink-3">Note (why)</span>
+        <input value={note} onChange={(e) => setNote(e.target.value)} className="rounded-[3px] border border-rule bg-panel px-2 py-1" />
+      </label>
+      <button onClick={save} className="rounded-[3px] bg-ink px-3 py-1 text-paper">Save</button>
+      <button onClick={onClose} className="rounded-[3px] border border-rule px-3 py-1">Cancel</button>
+      <div className="basis-full text-[11.5px] text-ink-3">
+        The original value stays in the database and in the edit log; exports use the corrected value.
+      </div>
+      {err ? <div className="basis-full text-brick">{err}</div> : null}
+    </div>
+  );
+}

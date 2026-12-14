@@ -1,0 +1,187 @@
+"use client";
+
+import { ApiState, PageHeader } from "@/components/Shell";
+import { Stat } from "@/components/ui";
+import { useApi } from "@/lib/api";
+import { int, num } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import type { Summary } from "@/lib/types";
+
+interface Ops {
+  summary: Summary;
+  runs: { run_id: string; command: string; status: string; started_at: string; seconds: number; error: string | null }[];
+  stages: { stage: string; docs: number; errors: number; avg_ms: number; total_s: number }[];
+  errors: { ts: string; stage: string; doc_id: string; detail: string }[];
+  usage: {
+    backend: string;
+    model: string;
+    calls: number;
+    failed: number;
+    input_tokens: number;
+    output_tokens: number;
+    avg_s: number;
+    api_equivalent_usd: number;
+  }[];
+}
+
+const STATUS: Record<string, string> = {
+  ok: "text-pine",
+  partial: "text-amber",
+  error: "text-brick",
+  stopped: "text-amber",
+  running: "text-slate",
+};
+
+export default function OperationsPage() {
+  const { t } = useI18n();
+  const { data, error, loading, reload } = useApi<Ops>("/api/operations");
+  const s = data?.summary;
+  return (
+    <div>
+      <PageHeader
+        title={t("ops.title")}
+        sub="Local telemetry: every pipeline run, stage timing, errors and model usage. Nothing leaves this machine."
+        right={
+          <button onClick={reload} className="rounded-[3px] border border-rule bg-panel px-2.5 py-1 text-[12.5px]">
+            Refresh
+          </button>
+        }
+      />
+      <ApiState error={error} loading={loading && !data} />
+      {data && s ? (
+        <div className="space-y-5 px-6 py-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            <Stat label="Reports" value={int(s.documents.ok)} hint={`${int(s.pages_total)} pages`} />
+            <Stat label="Pages triaged" value={int(s.pages_triaged)} hint={`${int(s.pages_rendered)} rendered`} />
+            <Stat
+              label="Pages extracted"
+              value={int(s.pages_extracted)}
+              hint={`${int(s.extraction_failures)} failed or invalid`}
+            />
+            <Stat label="Holes" value={int(s.holes)} hint={`${int(s.holes_matched)} matched to SIGÉOM`} />
+            <Stat
+              label="Interval rows"
+              value={int(s.rows.lithology + s.rows.assays + s.rows.surveys)}
+              hint={`${int(s.rows.lithology)} lith · ${int(s.rows.assays)} assay · ${int(s.rows.surveys)} survey`}
+            />
+            <Stat
+              label="Errors + warnings"
+              value={int((s.flags.error ?? 0) + (s.flags.warning ?? 0))}
+              hint={`${int(s.flags.error ?? 0)} errors · ${int(s.flags.warning ?? 0)} warnings`}
+            />
+          </div>
+
+          <section>
+            <h2 className="mb-2 text-[14px] font-semibold">Model usage (from data/usage_ledger.csv)</h2>
+            <div className="overflow-hidden rounded-[3px] border border-rule bg-panel">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Backend</th>
+                    <th>Model</th>
+                    <th className="text-right">Calls</th>
+                    <th className="text-right">Failed</th>
+                    <th className="text-right">Input tokens</th>
+                    <th className="text-right">Output tokens</th>
+                    <th className="text-right">Avg s / page</th>
+                    <th className="text-right">API-equivalent (estimate)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.usage.map((u) => (
+                    <tr key={`${u.backend}-${u.model}`}>
+                      <td>{u.backend}</td>
+                      <td className="font-mono text-[12px]">{u.model}</td>
+                      <td className="num text-right">{int(u.calls)}</td>
+                      <td className="num text-right">{int(u.failed)}</td>
+                      <td className="num text-right">{int(u.input_tokens)}</td>
+                      <td className="num text-right">{int(u.output_tokens)}</td>
+                      <td className="num text-right">{num(u.avg_s, 1)}</td>
+                      <td className="num text-right">
+                        {u.backend === "ollama" ? "local, $0" : `$${num(u.api_equivalent_usd, 3)}`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {data.usage.length === 0 ? <div className="px-4 py-3 text-[13px] text-ink-3">No model calls yet.</div> : null}
+            </div>
+            <p className="mt-1.5 text-[11.5px] text-ink-3">
+              The API-equivalent figure is what `claude -p` reports for the call at list prices. On the Claude Pro plan
+              nothing is billed per call. Local Ollama calls cost nothing but electricity.
+            </p>
+          </section>
+
+          <div className="grid gap-5 xl:grid-cols-2">
+            <section>
+              <h2 className="mb-2 text-[14px] font-semibold">Stages</h2>
+              <div className="overflow-hidden rounded-[3px] border border-rule bg-panel">
+                <table className="data">
+                  <thead>
+                    <tr>
+                      <th>Stage</th>
+                      <th className="text-right">Documents</th>
+                      <th className="text-right">Errors</th>
+                      <th className="text-right">Avg ms / doc</th>
+                      <th className="text-right">Total s</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.stages.map((st) => (
+                      <tr key={st.stage}>
+                        <td>{st.stage}</td>
+                        <td className="num text-right">{int(st.docs)}</td>
+                        <td className={`num text-right ${st.errors ? "text-brick" : "text-ink-3"}`}>{int(st.errors)}</td>
+                        <td className="num text-right">{int(st.avg_ms)}</td>
+                        <td className="num text-right">{num(st.total_s, 1)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <section>
+              <h2 className="mb-2 text-[14px] font-semibold">Recent runs</h2>
+              <div className="max-h-[360px] overflow-auto rounded-[3px] border border-rule bg-panel">
+                <table className="data">
+                  <thead>
+                    <tr>
+                      <th>Command</th>
+                      <th>Started</th>
+                      <th className="text-right">Seconds</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.runs.map((r) => (
+                      <tr key={r.run_id} title={r.error ?? undefined}>
+                        <td className="font-mono text-[12px]">carotte {r.command}</td>
+                        <td className="num text-[12px] text-ink-2">{String(r.started_at).slice(0, 19).replace("T", " ")}</td>
+                        <td className="num text-right">{num(r.seconds, 1)}</td>
+                        <td className={STATUS[r.status] ?? ""}>{r.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          {data.errors.length ? (
+            <section>
+              <h2 className="mb-2 text-[14px] font-semibold">Recent document errors</h2>
+              <ul className="space-y-1 rounded-[3px] border border-rule bg-panel px-4 py-2 text-[12.5px]">
+                {data.errors.map((e, i) => (
+                  <li key={i} className="num">
+                    <span className="text-ink-3">{String(e.ts).slice(0, 19)}</span> {e.stage} {e.doc_id}:{" "}
+                    <span className="text-brick">{e.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

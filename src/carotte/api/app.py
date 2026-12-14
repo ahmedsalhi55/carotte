@@ -203,7 +203,7 @@ def list_holes() -> list[dict[str, Any]]:
             status = "needs_review"
         out.append(
             {
-                "hole_uid": h["hole_uid"], "doc_id": h["doc_id"], "hole_id": h["hole_id_norm"],
+                "hole_uid": h["hole_uid"], "doc_id": h["doc_id"], "hole_id": h["hole_id_raw"],
                 "sigeom_hole_id": m.get("sigeom_hole_id"), "year": h["year"],
                 "length_m": h["length_m"], "depth_unit": h["depth_unit"],
                 "depth_unit_source": h["depth_unit_source"], "lon": lon, "lat": lat,
@@ -266,6 +266,34 @@ def get_hole(hole_uid: str) -> dict[str, Any]:
         "document": doc[0] if doc else {"doc_id": h["doc_id"], "url": folder_url(h["doc_id"])},
         **tables,
     }  # fmt: skip
+
+
+# --- geology base-map tiles (SIGÉOM WMS through a disk cache; see sources/wms.py) -------
+
+_tile_client: Any = None
+_tile_lock = threading.Lock()
+
+
+@app.get("/api/tiles/geology/{z}/{x}/{y}.png")
+def geology_tile(z: int, x: int, y: int) -> Response:
+    from carotte.http import PoliteClient
+    from carotte.sources import wms
+
+    global _tile_client
+    s = settings()
+    cache = s.data_dir / "cache"
+    path = wms.tile_path(cache, z, x, y)
+    if not path.exists():
+        if not wms.MIN_ZOOM <= z <= wms.MAX_ZOOM:
+            raise HTTPException(404, "zoom out of range")
+        with _tile_lock:
+            if _tile_client is None:
+                _tile_client = PoliteClient(s.user_agent, cache / "http", s.http_min_interval_s)
+            try:
+                wms.get_tile(_tile_client, cache, z, x, y)
+            except Exception as exc:
+                raise HTTPException(502, f"geology tile unavailable: {exc}") from exc
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "max-age=604800"})
 
 
 # --- documents and page images (local only: scans are never redistributed, ADR-006) -----

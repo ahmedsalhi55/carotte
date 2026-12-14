@@ -172,3 +172,10 @@ def test_locate_row_tolerates_ocr_punctuation() -> None:
     ])  # fmt: skip
     assert words.locate_row("51.7", "53.4") == [10, 100, 300, 110]
     assert words.locate_row("99.9", "100.0") is None
+
+
+def test_locate_row_splits_printed_ranges() -> None:
+    words = PageWords(
+        [(149, 551, 210, 560, "230.7'-213.2'", 27, 0), (220, 551, 400, 560, "fault slip", 27, 0)]
+    )
+    assert words.locate_row("230.7'", "213.2'") == [149, 551, 400, 560]

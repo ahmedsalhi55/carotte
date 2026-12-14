@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+/* Carotte visual system.
+   Paper, ink and core-grey, with one accent (oxide) and three status colours.
+   Numbers are set in IBM Plex Mono with tabular figures so columns line up. */
+
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --color-paper: #f6f4ef;
+  --color-panel: #ffffff;
+  --color-ink: #1c1f23;
+  --color-ink-2: #4a5058;
+  --color-ink-3: #7c838c;
+  --color-rule: #dedad1;
+  --color-rule-2: #ece9e2;
+  --color-core: #8a8f94;
+  --color-quartz: #ede7da;
+
+  --color-oxide: #a4471e;
+  --color-oxide-soft: #f3e3da;
+  --color-pine: #2e5e4e;
+  --color-pine-soft: #e1ece7;
+  --color-amber: #9a6a0c;
+  --color-amber-soft: #f5ead3;
+  --color-brick: #a32d2d;
+  --color-brick-soft: #f4dcdc;
+  --color-slate: #3d5a80;
+  --color-slate-soft: #e3e9f1;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Dense data tables. */
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+table.data th {
+  position: sticky;
+  top: 0;
+  background: var(--color-panel);
+  text-align: left;
+  font-weight: 500;
+  color: var(--color-ink-2);
+  border-bottom: 1px solid var(--color-rule);
+  padding: 6px 8px;
+  white-space: nowrap;
+  z-index: 1;
+}
+table.data td {
+  border-bottom: 1px solid var(--color-rule-2);
+  padding: 5px 8px;
+  vertical-align: top;
+}
+table.data tr.selectable {
+  cursor: pointer;
+}
+table.data tr.selectable:hover td {
+  background: #faf9f6;
+}
+table.data tr.selected td {
+  background: var(--color-oxide-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-oxide);
+  outline-offset: 1px;
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border: 1px solid var(--color-rule);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  padding: 0 4px;
+  background: var(--color-panel);
+  color: var(--color-ink-2);
+}
+
+/* MapLibre controls in the same quiet style. */
+.maplibregl-ctrl-group {
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  border: 1px solid var(--color-rule);
+}
+.maplibregl-ctrl-attrib {
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
