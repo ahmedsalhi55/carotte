@@ -38,24 +38,36 @@ keyboard, then exports plain CSV and GeoPackage for modelling software.
 
 ## Results so far
 
-From `uv run carotte eval` (file `eval/results.json`). **Provisional**: the gold set has not yet
-been verified by a person, so there are no field-accuracy numbers yet.
+From `uv run carotte eval` (`eval/results.json`) and `uv run carotte qa-eval` (`eval/qa_results.json`),
+on 28 public reports from 1929 to 2005 (20 with extracted holes: 2 SIGÉOM-listed holes per report,
+90 pages). **Provisional**: the 30-hole gold set has not yet been verified by a person, so there are
+no field-accuracy numbers yet.
 
 | Check | Result | n |
 |---|---|---|
-| Extracted holes matched to a SIGÉOM record | 100 % | 7 |
-| Hole length within 1 % of SIGÉOM | 100 % (0.07–0.58 %) | 4 comparable |
-| Azimuth / dip within 2° of SIGÉOM | 100 % | 1 comparable |
-| Field accuracy (gold set) | not yet verified | 0 of 6 gold holes |
-| Model time per page (Claude Code, Pro) | 25–29 s | 10 pages |
-| API-equivalent cost per page (estimate from `claude -p`) | $0.006 (Haiku) – $0.068 (Sonnet) | 10 pages |
-| Q&A: correct answer with an expected page cited (`carotte qa-eval`) | 88.9 % | 18 questions |
+| Extracted holes matched to their SIGÉOM record | 81.8 % | 55 holes |
+| Hole length within 1 % of SIGÉOM | 91.7 % | 36 comparable |
+| Azimuth within 2° / dip within 2° of SIGÉOM | 100 % / 97.1 % | 24 / 34 comparable |
+| Extraction outputs that failed the JSON schema | 0 | 80 Phase 3 pages |
+| Gold values converted to g/t / below detection / kept unconverted | 195 / 110 / 66 | 371 printed values |
+| Field accuracy (gold set) | not yet verified | 0 of 30 gold holes |
+| Model time per page (Claude Code, Pro) | 21 s (Haiku), 32 s (Sonnet) | 48 / 42 pages |
+| API-equivalent cost per page (estimate from `claude -p`, not billed on Pro) | $0.003 (Haiku), $0.069 (Sonnet) | 48 / 42 pages |
+| Q&A: correct answer with an expected page cited | 88.9 % | 18 questions |
 | Q&A: "not found" when the reports do not contain the answer | 100 % | 2 questions |
 
-The sample is small (10 pages from 5 reports). These numbers show the pipeline works end to end,
-not that it is accurate at scale. The Q&A figures use BM25 retrieval and the local `qwen3:4b` model, on a
-20-question bilingual set (`eval/qa_testset.json`) that was also used to tune retrieval, so they are
-optimistic.
+What the checks found:
+- **The 10 unmatched holes are not matching errors:** 7 are listed on one page of GM 56657 but not
+  recorded by SIGÉOM for that report, one is printed as "Not drilled", one is a handwritten water-well
+  entry ("d'eau"), one has no hole number.
+- **The 3 length disagreements go to a geologist**, and one looks like an error in SIGÉOM itself:
+  GM 17211 hole E-171 prints 446.2 under a FEET header (136 m), while SIGÉOM records 446 m.
+- **Most pre-1970 gold values are dollars per ton** (49 values). They stay as printed until a reviewer
+  enters the report's gold price; the other 17 unconverted values are on pages that print no unit.
+
+The Q&A figures use BM25 retrieval and the local `qwen3:4b` model on a 20-question bilingual set
+(`eval/qa_testset.json`). Retrieval rules were tuned on the same set, so they are optimistic; every
+post-hoc change is listed in the file.
 
 ## Run it
 

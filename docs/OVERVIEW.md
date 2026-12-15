@@ -95,5 +95,28 @@ value carries the page and the printed line it came from.
 
 ## 6. Results so far
 
-See the README and `docs/EVAL.md`. Every figure is produced by `carotte eval` or `carotte qa-eval`
-and is reproducible from the repository.
+Every figure comes from `carotte eval` or `carotte qa-eval` and can be reproduced from the repository.
+The data: 28 public reports from 1929 to 2005; 2 SIGÉOM-listed holes extracted per report (90 pages,
+55 holes, 1,215 table rows).
+
+| What was measured | Result |
+|---|---|
+| Holes linked to their government record | 45 of 55 (the other 10 are not in SIGÉOM for that report) |
+| Hole length agrees with SIGÉOM within 1 % | 33 of 36 comparable holes |
+| Azimuth / dip agree within 2° | 24 of 24 / 33 of 34 |
+| Model outputs rejected by the schema | 0 of 80 |
+| Q&A answers correct with the right page cited | 16 of 18; "not found" correctly 2 of 2 |
+| Field accuracy against a person-verified gold set | pending: 30 holes chosen, not yet verified |
+
+**What the checks caught.** One length disagreement looks like an error in the government record:
+the 1950s log of hole E-171 (GM 17211) prints 446.2 under a FEET header, and SIGÉOM stores 446 m.
+Most gold values before 1970 are printed in dollars per ton; Carotte keeps them as printed and
+converts them only when a reviewer enters the gold price the report used.
+
+**Cost and speed** (Claude Code on a Pro plan, no API key): 21 s per page with the small model and
+32 s with the large one; the API-equivalent estimate is $0.003 and $0.07 per page. Choosing which
+holes to extract keeps the volume to a few pages per report.
+
+**Limits.** Until the gold set is verified, accuracy is labelled provisional. Old OCR text makes the
+row outline unavailable for about half the rows (the printed text and page are always shown).
+Local mine grids are not converted.

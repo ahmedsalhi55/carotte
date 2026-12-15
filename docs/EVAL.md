@@ -98,22 +98,27 @@ goes to review.
 `uv run carotte qa-eval` runs the 20 questions of `eval/qa_testset.json` (12 English, 8 French; two have
 no answer in the reports) and writes `eval/qa_results.json`.
 
-| Metric (BM25 retrieval, local qwen3:4b answers) | Value |
-|---|---|
-| Expected page in the top 3 / top 6 retrieved | 83.3 % / 94.4 % (MRR 0.71) |
-| Answer contains the key fact **and** cites an expected page | 88.9 % (16 / 18) |
-| "Not found" when the answer is not in the reports | 100 % (2 / 2) |
-| "Not found" when it is (false negative) | 5.6 % (1 / 18) |
+| Metric (BM25 retrieval, local qwen3:4b answers) | 10 reports (2026-12-14) | 28 reports (2026-12-15) |
+|---|---|---|
+| Expected page in the top 3 retrieved | 83.3 % | 94.4 % (MRR 0.77) |
+| Answer contains the key fact **and** cites an expected page | 88.9 % (16 / 18) | 88.9 % (16 / 18) |
+| "Not found" when the answer is not in the reports | 100 % (2 / 2) | 100 % (2 / 2) |
+| "Not found" when it is (false negative) | 5.6 % (1 / 18) | 0 % |
+
+On the 28-report index, before two changes, the score was 83.3 %: fr01 cited p. 16, which states the
+same fact (now accepted, recorded in the file), and fr04 was answered from another report. Questions
+that name a report ("rapport GM 13856") now search that report only. Both changes were made after
+seeing these failures, so the numbers stay optimistic; a held-out set is needed.
 
 Read with care:
-- The set is small.
-- Retrieval was tuned after seeing failures on it.
-- Two questions were corrected after the first run (the file lists why).
+- The set is small, and retrieval was tuned after seeing failures on it.
 - The checks are automatic: page cited, key string present.
 
-Failures:
-- *en08*: the OCR reads "VVANKIRK", "Feb", "Mar", so the honest answer is "not found".
-- *fr04*: the answer copies the OCR "0,4 Enneville" for Senneville.
+Remaining failures:
+- *en08*: the expected page's OCR reads "VVANKIRK", so the answer took hole 2 (March–April 1956,
+  1,051 ft, p. 7) instead of the February–March hole (1,001 ft, p. 2). The cited page is real, so a
+  reader can catch it, but it is a wrong answer; with 10 reports it was an honest "not found".
+- *fr04*: the right pages are cited, but the answer copies the OCR "0,4 enneville" for Senneville.
 
 ## 5. Reproduce
 
