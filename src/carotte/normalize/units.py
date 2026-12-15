@@ -158,9 +158,9 @@ def gold_unit_factor(raw_unit: str | None) -> float | None:
         return OZ_PER_TON_TO_GPT
     if re.fullmatch(r"dwts?(/?(t|ton))?", u):
         return DWT_PER_TON_TO_GPT
-    if u in {"ppb", "µg/kg", "ug/kg", "mg/t"}:
+    if u in {"ppb", "ppb/t", "ppb/ton", "µg/kg", "ug/kg", "mg/t"}:
         return 1 / 1000
-    if u in {"g/t", "g/mt", "gpt", "g/tm", "ppm", "gm/t", "grams/t", "g/tonne"}:
+    if u in {"g/t", "g/mt", "gpt", "g/tm", "ppm", "ppm/t", "gm/t", "grams/t", "g/tonne"}:
         return 1.0
     if re.search(r"g/t|\bgrams?\b|\bgrammes?\b|\bppm\b|\bppb\b", words):
         return None  # a header naming two units (e.g. "g/t (oz/t)") is ambiguous: leave it to a reviewer

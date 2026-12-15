@@ -119,8 +119,9 @@ def test_gold_units_and_missing_unit(tmp_path: Path) -> None:
     got = rows(con, "select au_value_raw, au_gpt, below_detection from assays order by row_no")
     assert got[0] == ("Trace", None, True)
     assert got[1][1] == pytest.approx(0.24 * 34.2857, rel=1e-4)
-    assert got[2] == ("1,25", None, False)
-    assert ("au_unit_missing",) in rows(con, "select code from flags")
+    # no unit on the row, but the page's only unit is oz/t: used, and flagged
+    assert got[2][1] == pytest.approx(1.25 * 34.2857, rel=1e-4)
+    assert ("au_unit_from_page",) in rows(con, "select code from flags")
 
 
 def test_dollar_values_flagged_not_converted_and_nil_needs_no_unit(tmp_path: Path) -> None:
@@ -133,6 +134,28 @@ def test_dollar_values_flagged_not_converted_and_nil_needs_no_unit(tmp_path: Pat
     assert got == [("2.80", None, False), ("Nil.", None, True)]
     codes = sorted(r[0] for r in rows(con, "select code from flags where row_table = 'assays'"))
     assert codes == ["au_dollar_value"]
+
+
+def test_row_without_unit_takes_the_pages_only_unit(tmp_path: Path) -> None:
+    con = db(tmp_path, {1: page([header("SE-04-05")], unit="m", assays=[
+        assay("1", "2", "15", "ppb/t."),
+        assay("2", "3", "166", None),
+    ])})  # fmt: skip
+    normalize_document(con, "GM 1")
+    got = rows(con, "select au_unit_raw, au_gpt from assays order by row_no")
+    assert got[0][1] == pytest.approx(0.015) and got[1][0] is None
+    assert got[1][1] == pytest.approx(0.166)  # raw unit stays empty; the value uses the page's unit
+    codes = [r[0] for r in rows(con, "select code from flags where row_table = 'assays'")]
+    assert codes == ["au_unit_from_page"]
+
+
+def test_two_units_on_a_page_leave_unitless_rows_unconverted(tmp_path: Path) -> None:
+    con = db(tmp_path, {1: page([header("W-2")], unit="m", assays=[
+        assay("1", "2", "15", "ppb"), assay("2", "3", "0.2", "g/t"), assay("3", "4", "7", None),
+    ])})  # fmt: skip
+    normalize_document(con, "GM 1")
+    assert rows(con, "select au_gpt from assays order by row_no")[2] == (None,)
+    assert ("au_unit_missing",) in rows(con, "select code from flags")
 
 
 def test_rerun_is_idempotent(tmp_path: Path) -> None:

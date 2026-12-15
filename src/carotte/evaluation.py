@@ -63,10 +63,17 @@ def ensure_tables(con: duckdb.DuckDBPyConnection) -> None:
     init_schema(con)
 
 
-def select_gold(con: duckdb.DuckDBPyConnection, per_stratum: int = 4, target: int = 30) -> list[str]:
-    """Pick gold holes among extracted ones: round-robin over (era, scan quality) strata,
-    deterministic order (hole_uid). Already-selected holes are kept."""
+def select_gold(
+    con: duckdb.DuckDBPyConnection, per_stratum: int | None = None, target: int = 30
+) -> list[str]:
+    """Pick gold holes among extracted ones that have table rows: round-robin over (era, scan
+    quality) strata until `target`, deterministic order (hole_uid). Already-selected holes are kept;
+    ones that no longer have rows (nothing to verify) are dropped."""
     ensure_tables(con)
+    has_rows = """exists (select 1 from lithology l where l.hole_uid = {h})
+                  or exists (select 1 from assays a where a.hole_uid = {h})
+                  or exists (select 1 from surveys v where v.hole_uid = {h})"""
+    con.execute(f"delete from gold_holes g where not ({has_rows.format(h='g.hole_uid')})")
     info = _doc_info()
     rows = con.execute(
         """select h.hole_uid, h.doc_id, coalesce(h.year, s.year) as year
@@ -74,6 +81,9 @@ def select_gold(con: duckdb.DuckDBPyConnection, per_stratum: int = 4, target: in
            left join sigeom_holes s on s.sigeom_id = m.sigeom_id
            where coalesce(m.canonical_uid, h.hole_uid) = h.hole_uid
              and not h.hole_key like 'UNKNOWN%'
+             and ("""
+        + has_rows.format(h="h.hole_uid")
+        + """)
            order by h.hole_uid"""
     ).fetchall()
     strata: dict[tuple[str, str], list[tuple[str, str, str]]] = defaultdict(list)
@@ -82,7 +92,8 @@ def select_gold(con: duckdb.DuckDBPyConnection, per_stratum: int = 4, target: in
         key = (era_of(year), d.get("scan_quality", "?"))
         strata[key].append((str(uid), key[0], d.get("language_examine", "?")))
     chosen: list[tuple[str, str, str, str]] = []
-    for i in range(per_stratum):
+    rounds = per_stratum if per_stratum is not None else max((len(v) for v in strata.values()), default=0)
+    for i in range(rounds):
         for (era, quality), items in sorted(strata.items()):
             if i < len(items) and len(chosen) < target:
                 uid, _, lang = items[i]
@@ -261,7 +272,7 @@ def operational(con: duckdb.DuckDBPyConnection, ledger: Path) -> list[Metric]:
                        + coalesce(cache_creation_tokens, 0)),
                    sum(coalesce(output_tokens, 0)), sum(coalesce(total_cost_usd_reported, 0))
             from read_csv('{ledger}', header = true, auto_detect = true)
-            where ok group by 1, 2 order by 1, 2"""
+            where ok and purpose = 'extract_page' group by 1, 2 order by 1, 2"""
     ).fetchall()
     out = []
     for backend, model, calls, secs, _docs, tin, tout, usd in rows:

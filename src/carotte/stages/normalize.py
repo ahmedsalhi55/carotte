@@ -372,8 +372,16 @@ def _interval_row(
     if isinstance(r, LithologyRow):
         return row | {"rock_code_raw": r.rock_code_raw, "description_raw": r.description_raw}
     price = st.gold_price
-    g = normalize_gold(r.au_value_raw, r.au_unit_raw, lang, gold_price=price[0] if price else None)
-    dollars = bool(r.au_value_raw) and is_dollar_unit(r.au_unit_raw, r.au_value_raw) and not g.below_detection
+    unit_raw = r.au_unit_raw
+    if not unit_raw and r.au_value_raw and not normalize_gold(r.au_value_raw, None, lang).below_detection:
+        # The model sometimes leaves the column header's unit off a row: use the page's only unit.
+        printed = {a.au_unit_raw.strip() for a in pd.ex.assays if a.au_unit_raw and a.au_unit_raw.strip()}
+        if len(printed) == 1:
+            unit_raw = next(iter(printed))
+            st.flag(kind, rid, "au_unit_from_page", "info",
+                    f"No unit on this row; the page's assay unit {unit_raw!r} was used.")  # fmt: skip
+    g = normalize_gold(r.au_value_raw, unit_raw, lang, gold_price=price[0] if price else None)
+    dollars = bool(r.au_value_raw) and is_dollar_unit(unit_raw, r.au_value_raw) and not g.below_detection
     if dollars and price and g.au_gpt is not None:
         st.flag(kind, rid, "au_from_dollar_value", "info",
                 f"Converted from a dollar value per ton at {price[0]:g} $ per troy ounce, "
@@ -384,7 +392,7 @@ def _interval_row(
                 "used, which changed over time: a reviewer can enter it for the report.")  # fmt: skip
     elif r.au_value_raw and g.au_gpt is None and not g.below_detection:
         st.flag(kind, rid, "au_not_converted", "warning", "; ".join(g.reasons))
-    if r.au_value_raw and not r.au_unit_raw and not dollars and not g.below_detection:
+    if r.au_value_raw and not unit_raw and not dollars and not g.below_detection:
         st.flag(kind, rid, "au_unit_missing", "error", "No gold unit printed for this value.")
     return row | {
         "sample_id": r.sample_id_raw, "au_value_raw": r.au_value_raw,
