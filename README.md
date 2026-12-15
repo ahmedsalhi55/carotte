@@ -150,8 +150,8 @@ Tests and checks: `uv run pytest`, `uv run mypy`, `uv run ruff check src tests`,
 
 ## Documentation
 
-[docs/RECON.md](docs/RECON.md) (sources and sample) ·
+[docs/OVERVIEW.md](docs/OVERVIEW.md) (product overview for a geology and IT audience) ·
+[docs/EVAL.md](docs/EVAL.md) (what is measured, failure cases, local backend) ·
 [docs/DECISIONS.md](docs/DECISIONS.md) (27 decisions) ·
-[docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) ·
-[docs/LEARNING.md](docs/LEARNING.md) (how each part works, glossary, interview questions) ·
-[PROGRESS.md](PROGRESS.md)
+[docs/RECON.md](docs/RECON.md) (sources and sample) ·
+[docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)

@@ -184,7 +184,8 @@ def export_all(
             "reports": "Values were read from public GM statutory reports (EXAMINE). The scans are "
             "not open-licensed and are not included in this export.",
         },
-        "flags": "Codes in the `flags` column; see docs/LEARNING.md for the list.",
+        "flags": "Codes in the `flags` column (e.g. from_not_less_than_to, au_dollar_value); "
+        "the app shows each flag's message next to the row.",
         "translations": "description_en is a machine translation of description_raw by the local model "
         "named in description_en_model. The original text in description_raw is the reference.",
     }

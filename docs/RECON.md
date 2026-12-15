@@ -139,7 +139,7 @@ Findings:
 **No `claude -p` test was run in Phase 0.** The Claude Code CLI is not installed on this machine.
 Only the copy bundled inside the desktop app exists, under a version-pinned path, and there is no
 standalone login. The pipeline has to run from a terminal on the operator's own Pro login, so the
-first measured call waits for that setup (see PROGRESS.md).
+first measured call waits for that setup.
 
 What can be projected now: the extract stage makes **one call per page that triage marks as a
 table or log**. With the provisional heuristic triage (`carotte.stages.triage`, not yet validated):
@@ -175,7 +175,7 @@ Ten real calls (2 pages × 5 reports) are in `data/usage_ledger.csv`. Per page: 
 tokens, most of them cache reads and cache writes (system prompt, schema, image), and 3.6k
 (sonnet) to 8.1k (haiku, dense pages) output tokens. Four turns per call; 25–30 s per page.
 Projection for 40 full reports: about 1,800 calls, 13 h of model time, $69 API-equivalent as
-estimated by the CLI. This led to ADR-016 (extract per hole). Details are in PROGRESS.md.
+estimated by the CLI. This led to ADR-016 (extract per hole).
 
 ## 8. Machine and tooling
 
