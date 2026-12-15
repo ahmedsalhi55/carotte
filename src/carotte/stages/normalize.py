@@ -455,7 +455,9 @@ def _hole_row(st: DocState, acc: HoleAcc, h_uid: str, now: datetime) -> dict[str
             if year:
                 break
     models = {(p.backend, p.model) for p in st.pages if p.page in acc.pages}
-    backend, model = next(iter(models)) if len(models) == 1 else ("mixed", "mixed")
+    # Pages of one hole can be read by different models (Haiku for typed pages, Sonnet for poor ones).
+    backend = " + ".join(sorted({b for b, _ in models})) or "unknown"
+    model = " + ".join(sorted({m for _, m in models})) or "unknown"
     raw_id = max(set(acc.raw_ids), key=acc.raw_ids.count) if acc.raw_ids else acc.key
     if acc.key.startswith("UNKNOWN"):
         st.flag("holes", h_uid, "hole_id_missing", "error", "Rows without a readable hole number.")
