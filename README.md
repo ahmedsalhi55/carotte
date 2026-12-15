@@ -9,6 +9,8 @@ keyboard, then exports plain CSV and GeoPackage for modelling software.
 
 ![Map of the area: SIGÉOM regional geology, 9,025 SIGÉOM drill holes, extracted holes by status](docs/img/map.jpg)
 
+![Hole view in the public demo: SIGÉOM checks, collar with provenance, strip log, lithology as printed in metres, and the evidence panel linking to the official page](docs/img/hole_demo.png)
+
 ## What it does
 
 - **Reads** a scanned report page by page. The model only *transcribes* (values as printed, with the
