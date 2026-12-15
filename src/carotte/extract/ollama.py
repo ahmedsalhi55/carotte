@@ -44,6 +44,9 @@ class OllamaBackend:
         body = {
             "model": req.model or self.model,
             "stream": False,
+            # Qwen3-VL reasons before answering by default; on a page that uses the whole context
+            # and leaves the answer empty. Transcription needs no reasoning.
+            "think": False,
             "format": page_extraction_json_schema(),
             "options": {"temperature": 0, "num_ctx": self.num_ctx},
             "messages": [

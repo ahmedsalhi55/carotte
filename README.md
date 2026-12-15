@@ -75,7 +75,7 @@ post-hoc change is listed in the file.
 
 Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), Node 22. For extraction: the
 Claude Code CLI logged in with a Claude subscription, or [Ollama](https://ollama.com) with
-`ollama pull qwen3-vl:4b`. Never set `ANTHROPIC_API_KEY`: Carotte refuses to start if it is set.
+`ollama pull qwen3-vl:4b-instruct`. Never set `ANTHROPIC_API_KEY`: Carotte refuses to start if it is set.
 
 ```bash
 uv sync

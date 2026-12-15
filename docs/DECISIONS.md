@@ -140,3 +140,8 @@ The set was also used to tune BM25, which favours it; a held-out set could chang
 - **Decision:** one price per report (`gold_prices`: $ per troy ounce, where it is printed, who set it). With it, normalize converts dollar values: $/ton ÷ $/oz = oz per short ton, × 34.2857 = g/t, and each converted row carries an `au_from_dollar_value` info flag naming the price and the reviewer. The hole view shows a banner when a hole has dollar values. The change is in the edit log, can be cleared, and is listed in the export's `metadata.json`.
 - **Alternatives:** a table of historical gold prices by year; leaving dollar values unconverted forever.
 - **Why:** the same pattern as the depth unit (ADR-023): a value the code cannot read from the row is supplied once by a person, with its source, and everything downstream is recomputed deterministically. A price table by year would guess which price and currency a given assayer used.
+
+**Update to ADR-017 (local backend), 2026-12-15:** the default local model is `qwen3-vl:4b-instruct`. The
+`qwen3-vl:4b` tag is the *thinking* variant: it reasons before answering even with `think: false`,
+and on a drill-log page it filled the whole 12k context with reasoning (9,474 tokens) and returned no
+answer. Transcription needs no reasoning. Requests also send `think: false` for models that have both modes.
