@@ -64,7 +64,8 @@ def test_run_bench_never_writes_production_extractions(tmp_path: Path) -> None:
     png.write_bytes(b"png")
     with connect(data) as con:
         con.execute(
-            "insert into documents (doc_id, url, local_path, pages, status) values ('GM 1', 'u', 'x', 1, 'ok')"
+            "insert into documents (doc_id, url, local_path, pages, status) "
+            "values ('GM 1', 'u', 'x', 1, 'ok')"
         )
         con.execute(
             "insert into pages (doc_id, page, png_path, text) values ('GM 1', 1, ?, 'ocr')", [str(png)]
@@ -92,7 +93,8 @@ def test_invalid_output_is_counted_not_raised(tmp_path: Path) -> None:
     png.write_bytes(b"png")
     with connect(data) as con:
         con.execute(
-            "insert into documents (doc_id, url, local_path, pages, status) values ('GM 1', 'u', 'x', 1, 'ok')"
+            "insert into documents (doc_id, url, local_path, pages, status) "
+            "values ('GM 1', 'u', 'x', 1, 'ok')"
         )
         con.execute("insert into pages (doc_id, page, png_path, text) values ('GM 1', 1, ?, '')", [str(png)])
         con.execute(
