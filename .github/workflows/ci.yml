@@ -14,7 +14,7 @@ jobs:
           version: "0.13.8"
       - run: uv python install 3.12
       - run: uv sync --frozen
-      - name: Guard: no API key anywhere
+      - name: "Guard: no API key anywhere"
         run: |
           if grep -rnE "ANTHROPIC_API_KEY\s*=\s*[^ ]" --include='*.py' --include='*.ts' --include='*.tsx' --include='*.yml' --include='*.toml' --include='.env*' . | grep -v "\.env\.example" ; then
             echo "ANTHROPIC_API_KEY is assigned somewhere"; exit 1; fi
