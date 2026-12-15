@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-14T19:39:37+00:00",
+  "generated_at": "2026-12-15T00:43:24+00:00",
   "retrieval_method": "bm25",
   "answer_backend": "ollama/qwen3:4b-instruct-2507-q4_K_M",
   "overall": {
     "questions": 20,
-    "retrieval_hit@1": 55.6,
-    "retrieval_hit@3": 83.3,
+    "retrieval_hit@1": 61.1,
+    "retrieval_hit@3": 94.4,
     "retrieval_hit@6": 94.4,
-    "retrieval_mrr": 0.708,
+    "retrieval_mrr": 0.769,
     "answer_cites_expected_page": 94.4,
     "answer_contains_key_fact": 88.9,
     "answer_correct_and_cited": 88.9,
-    "false_not_found": 5.6,
+    "false_not_found": 0.0,
     "not_found_when_absent": 100.0
   },
   "by_language": {
@@ -24,15 +24,15 @@
       "answer_cites_expected_page": 90.9,
       "answer_contains_key_fact": 90.9,
       "answer_correct_and_cited": 90.9,
-      "false_not_found": 9.1,
+      "false_not_found": 0.0,
       "not_found_when_absent": 100.0
     },
     "fr": {
       "questions": 8,
-      "retrieval_hit@1": 57.1,
-      "retrieval_hit@3": 71.4,
+      "retrieval_hit@1": 71.4,
+      "retrieval_hit@3": 100.0,
       "retrieval_hit@6": 100.0,
-      "retrieval_mrr": 0.702,
+      "retrieval_mrr": 0.857,
       "answer_cites_expected_page": 100.0,
       "answer_contains_key_fact": 85.7,
       "answer_correct_and_cited": 85.7,
@@ -113,16 +113,14 @@
       "retrieval": "bm25",
       "top": [
         "GM 37630 p3",
-        "GM 37630 p6",
-        "GM 37630 p10"
+        "GM 37630 p5",
+        "GM 37630 p6"
       ],
       "mode": "documents",
-      "answer": "Modern Drilling",
+      "answer": "Modern' Drilling",
       "citations": [
-        "GM 37630 p10",
         "GM 37630 p3",
         "GM 37630 p4",
-        "GM 37630 p5",
         "GM 37630 p6"
       ],
       "cites_expected": true,
@@ -185,7 +183,7 @@
         "GM 68585 p4"
       ],
       "mode": "documents",
-      "answer": "The azimuth and dip of hole SK13-15 on the Simkar project were 227.4 and -89.0, respectively, as stated in passage [1].",
+      "answer": "The azimuth and dip of hole SK13-15 on the Simkar project were 227.4 and -89.0, respectively, as stated in the drill hole report on page 2 (citations: [1]).",
       "citations": [
         "GM 68585 p2"
       ],
@@ -202,12 +200,14 @@
       "retrieval": "bm25",
       "top": [
         "GM 04429 p22",
-        "GM 37630 p6",
-        "GM 37630 p10"
+        "GM 37630 p10",
+        "GM 37630 p6"
       ],
-      "mode": "not_found",
-      "answer": "Not found in the indexed reports.",
-      "citations": [],
+      "mode": "documents",
+      "answer": "The ultimate depth of the Vankirk Mines hole drilled in February and March 1956 was 1051 feet. This is stated in passage [4], which describes a hole drilled by Continental with an ultimate depth of 1051' and notes that it was started in March 1956 and completed in April 1956. The hole number is not specified, but the depth is given in feet as 1051' in the text.",
+      "citations": [
+        "GM 04429 p7"
+      ],
       "cites_expected": false,
       "contains_expected": false,
       "sql": null
@@ -267,9 +267,10 @@
         "GM 51295 p16"
       ],
       "mode": "documents",
-      "answer": "The Bourlamaque property of Ressources Orient is made up of 24 mining claims.",
+      "answer": "The Bourlamaque property of Ressources Orient consists of 24 mining claims.",
       "citations": [
-        "GM 51295 p16"
+        "GM 51295 p16",
+        "GM 51295 p4"
       ],
       "cites_expected": true,
       "contains_expected": true,
@@ -283,9 +284,9 @@
       "first_relevant_rank": null,
       "retrieval": "bm25",
       "top": [
-        "GM 51295 p17",
-        "GM 51295 p17",
-        "GM 01130 p3"
+        "GM 56657 p7",
+        "GM 62354 p24",
+        "GM 51295 p17"
       ],
       "mode": "not_found",
       "answer": "Not found in the indexed reports.",
@@ -299,7 +300,7 @@
       "lang": "fr",
       "question": "Quelle est la superficie de la propriété Bourlamaque de Ressources Orient ?",
       "answerable": true,
-      "first_relevant_rank": 6,
+      "first_relevant_rank": 1,
       "retrieval": "bm25",
       "top": [
         "GM 51295 p16",
@@ -307,10 +308,9 @@
         "GM 51295 p48"
       ],
       "mode": "documents",
-      "answer": "La superficie de la propriété Bourlamaque de Ressources Orient est de 343 hectares (920 acres).",
+      "answer": "La superficie de la propriété Bourlamaque de Ressources Orient est d'environ 343 hectares (920 acres).",
       "citations": [
-        "GM 51295 p16",
-        "GM 51295 p4"
+        "GM 51295 p16"
       ],
       "cites_expected": true,
       "contains_expected": true,
@@ -325,11 +325,11 @@
       "retrieval": "bm25",
       "top": [
         "GM 35028 p2",
-        "GM 51295 p16",
-        "GM 51295 p9"
+        "GM 62246 p27",
+        "GM 51295 p16"
       ],
       "mode": "documents",
-      "answer": "Le journal des sondages de Louvem en mars 1979 a été rédigé par J-Y Blouin. Cela est indiqué dans le passage [1] : \"Journal : J-Y Blouin Date : Mars 1979\".",
+      "answer": "Le journal des sondages de Louvem en mars 1979 a été rédigé par J-Y Blouin. C'est indiqué dans le passage [1] : \"Journal : J-Y Blouin Date : Mars 1979\".",
       "citations": [
         "GM 35028 p2"
       ],
@@ -347,7 +347,7 @@
       "top": [
         "GM 35028 p2",
         "GM 51295 p16",
-        "GM 35028 p3"
+        "GM 34502 p17"
       ],
       "mode": "documents",
       "answer": "Le numéro de claim inscrit sur la feuille du journal de sondages de Louvem datée de mars 1979 est A 55 863.",
@@ -363,15 +363,15 @@
       "lang": "fr",
       "question": "Dans quel canton se trouvent les sondages du ministère des Mines du rapport GM 13856 ?",
       "answerable": true,
-      "first_relevant_rank": 4,
+      "first_relevant_rank": 2,
       "retrieval": "bm25",
       "top": [
         "GM 13856 p1",
-        "GM 51295 p4",
-        "GM 51295 p18"
+        "GM 13856 p4",
+        "GM 13856 p5"
       ],
       "mode": "documents",
-      "answer": "Les sondages du ministère des Mines du rapport GM 13856 se trouvent dans le canton de 0,4 Enneville.",
+      "answer": "Les sondages du ministère des Mines du rapport GM 13856 se trouvent dans le canton 0,4 enneville et dans le canton 3enneville. Les passages [2] et [3] mentionnent respectivement les cantons 0,4 enneville et 3enneville.",
       "citations": [
         "GM 13856 p4",
         "GM 13856 p5"
@@ -390,11 +390,12 @@
       "top": [
         "GM 35028 p4",
         "GM 35028 p5",
-        "GM 35028 p4"
+        "GM 35028 p1"
       ],
       "mode": "documents",
-      "answer": "La profondeur totale du sondage 817-24 de Louvem est de 603 = 183.8 m.",
+      "answer": "La profondeur totale du sondage 817-24 de Louvem est de 603 m.",
       "citations": [
+        "GM 35028 p2",
         "GM 35028 p4",
         "GM 35028 p5"
       ],
@@ -411,11 +412,11 @@
       "retrieval": "bm25",
       "top": [
         "GM 37630 p11",
-        "GM 51295 p29",
-        "GM 51295 p21"
+        "GM 62354 p15",
+        "GM 62354 p16"
       ],
       "mode": "documents",
-      "answer": "La compagnie qui a foré le trou L-81-4A est Belmoral Mines' ltd. (p. 11).",
+      "answer": "La compagnie Belmoral Mines' ltd. a foré le trou L-81-4A.",
       "citations": [
         "GM 37630 p11"
       ],
@@ -452,9 +453,9 @@
       "first_relevant_rank": null,
       "retrieval": "bm25",
       "top": [
-        "GM 37630 p10",
-        "GM 37630 p6",
-        "GM 37630 p3"
+        "GM 39544 p2",
+        "GM 62354 p8",
+        "GM 62246 p13"
       ],
       "mode": "not_found",
       "answer": "Introuvable dans les rapports indexés.",

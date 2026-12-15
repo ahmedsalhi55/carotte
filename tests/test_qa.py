@@ -171,3 +171,21 @@ def test_provenance_sql_only_for_simple_queries() -> None:
     )
     assert provenance_sql("select report, count(*) from qa_assays group by report") is None
     assert provenance_sql("select count(*) from holes") is None
+
+
+def test_question_naming_a_report_searches_only_that_report() -> None:
+    c = duckdb.connect()
+    init_schema(c)
+    c.execute(
+        "insert into qa_chunks values "
+        "('GM 13856|2|0', 'GM 13856', 2, 0, 'sondages du ministere canton Senneville', 'fr'), "
+        "('GM 62354|49|0', 'GM 62354', 49, 0, 'sondages du ministere canton Vassan', 'fr'), "
+        "('GM 08416-B|3|0', 'GM 08416-B', 3, 0, 'canton Bourlamaque', 'fr')"
+    )
+    r = Retriever(c, None)
+    q = "Dans quel canton se trouvent les sondages du ministère des Mines du rapport GM 13856 ?"
+    assert r.named_reports(q) == {"GM 13856"}
+    assert {h.doc_id for h in r.search(q)} == {"GM 13856"}
+    assert r.named_reports("hole S-2-9 in GM08416-B") == {"GM 08416-B"}
+    assert r.named_reports("in GM 8416") == {"GM 08416-B"}  # no suffix given: any part of the report
+    assert len({h.doc_id for h in r.search("canton sondages")}) > 1  # no report named: all reports

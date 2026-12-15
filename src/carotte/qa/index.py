@@ -8,6 +8,7 @@ retrieval is BM25 alone and says so (`Hit.method`).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -139,8 +140,15 @@ class Hit:
     method: str  # "hybrid" | "bm25"
 
 
+_REPORT_REF = re.compile(r"\bGM\s*-?\s*(\d{4,5})(?:\s*-\s*([A-Za-z])\b)?", re.I)
+
+
 class Retriever:
-    """In-memory BM25 over all chunks (a few thousand: milliseconds) + vector search in DuckDB."""
+    """In-memory BM25 over all chunks (a few thousand: milliseconds) + vector search in DuckDB.
+
+    A question that names a report ("GM 13856") is answered from that report only: the reader
+    has said where the answer is, and other reports' similar wording must not outrank it.
+    """
 
     def __init__(self, con: duckdb.DuckDBPyConnection, embedder: Embedder | None) -> None:
         self.con = con
@@ -157,8 +165,28 @@ class Retriever:
             n_vec = int(got[0]) if got else 0
         self.has_vectors = n_vec > 0
 
+    def named_reports(self, question: str) -> set[str]:
+        """Indexed reports the question names by number, e.g. 'GM 13856' or 'GM08416-B'."""
+        docs = {m[0] for m in self.meta.values()}
+        found: set[str] = set()
+        for m in _REPORT_REF.finditer(question):
+            num, suffix = m[1].zfill(5), (m[2] or "").upper()
+            for d in docs:
+                dm = re.fullmatch(r"GM (\d{5})(?:-([A-Z]))?", d)
+                if dm and dm[1] == num and (not suffix or (dm[2] or "") == suffix):
+                    found.add(d)
+        return found
+
     def search(self, question: str, k: int = 8, pool: int = 50) -> list[Hit]:
-        bm = self.bm25.top(tokens(question), pool)
+        only = self.named_reports(question)
+        if only:
+            scores = self.bm25.scores(tokens(question))
+            bm = sorted(
+                ((i, v) for i, v in enumerate(scores) if v > 0 and self.meta[self.ids[i]][0] in only),
+                key=lambda x: -x[1],
+            )[:pool]
+        else:
+            bm = self.bm25.top(tokens(question), pool)
         bm_ids = [self.ids[i] for i, _ in bm]
         vec_ids: list[str] = []
         method = "bm25"
@@ -176,6 +204,8 @@ class Retriever:
                 method = "hybrid"
             except EmbedUnavailableError as exc:
                 log.warning("qa.embed_unavailable", error=str(exc))
+        if only:
+            vec_ids = [c for c in vec_ids if c in self.meta and self.meta[c][0] in only]
         index = {cid: i for i, cid in enumerate(self.ids)}
         rankings = [[index[c] for c in bm_ids]]
         if vec_ids:
