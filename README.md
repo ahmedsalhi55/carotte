@@ -13,8 +13,10 @@ keyboard, then exports plain CSV and GeoPackage for modelling software.
 
 - **Reads** a scanned report page by page. The model only *transcribes* (values as printed, with the
   printed row as evidence). Code converts units: feet and the French `pi` to metres, oz/t and dwt/t
-  to g/t from unit definitions, ppb, French decimal commas, compass bearings. `Trace`, `Nil` and
-  `<0.01` stay below detection and are never turned into 0.
+  to g/t from unit definitions, ppb, French decimal commas, half-feet (`28½`) and feet-and-inches
+  (`92'2"`), compass bearings. `Trace`, `Nil` and `<0.01` stay below detection and are never turned
+  into 0. Gold printed as a dollar value per ton is converted only after a reviewer enters the gold
+  price the report used.
 - **Flags instead of guessing**: a missing depth unit, from ≥ to, overlaps (nested sub-units are
   told apart from real overlaps), depths beyond the hole length, Au over 100 g/t, local mine grids
   (never converted).
@@ -25,8 +27,10 @@ keyboard, then exports plain CSV and GeoPackage for modelling software.
 - **Reviews and exports**: approve, edit or reject rows (`j`/`k`/`a`/`x`/`e`/`u`), and add rows the
   model missed (`n`). Every action is logged with the original value. Export `collar.csv`, `survey.csv`, `lithology.csv`, `assay.csv`,
   `collars.gpkg` and `metadata.json`.
-- **Answers questions** in English or French with citations: from the report pages (BM25 + local
-  multilingual embeddings) or, for numbers, by a read-only SQL query over the extracted tables that
+- **Chooses what to extract**: a few holes per report that SIGÉOM lists, so every extracted hole can
+  be checked automatically (`carotte select`, then `extract --queued`).
+- **Answers questions** in English or French with citations: from the report pages (BM25; hybrid
+  with local embeddings measured worse and is optional) or, for numbers, by a read-only SQL query over the extracted tables that
   is shown to the user. No evidence means "Not found in the indexed reports."
 - **Runs locally**: extraction through Claude Code on a Pro login (`claude -p`) or fully local with a
   vision model in Ollama (no key, no internet). Q&A answers and translations run on a local model by
@@ -70,6 +74,16 @@ uv run carotte eval                  # every metric, written to eval/results.jso
 uv run carotte index                 # Q&A index: page text, hole cards, local embeddings if pulled
 uv run carotte ask "Quelle compagnie a foré le trou L-81-4A ?"
 uv run carotte qa-eval               # Q&A test set, written to eval/qa_results.json
+uv run carotte bench-extract         # local vision model vs Claude on the same pages (eval/local_backend.json)
+uv run carotte demo                  # read-only snapshot for a static demo (no scans)
+```
+
+Bigger runs extract selected holes, not whole reports:
+
+```bash
+uv run carotte acquire --list sample_data/phase3_reports.csv && uv run carotte triage
+uv run carotte select --list sample_data/phase3_reports.csv   # 2 SIGÉOM-listed holes per report
+uv run carotte ocr --queued && uv run carotte extract --queued --max-calls 40
 ```
 
 App (two terminals):
@@ -99,8 +113,8 @@ Tests and checks: `uv run pytest`, `uv run mypy`, `uv run ruff check src tests`,
   as logs on one sample report).
 - **Cost**: one model call per page. Extracting 40 whole reports would take about 1,800 calls, so
   the plan is to extract selected holes (ADR-016).
-- **French interface**: navigation, actions, panels and every table header are translated; the
-  one-line descriptions under some page titles (operations, export, evaluation) are still English.
+- **Gold in dollars per ton** (common before 1970) stays unconverted until a reviewer enters the
+  report's gold price; the price is not guessed from the year.
 - **Machine translation of French descriptions** uses a small local model (qwen3:4b): useful as a
   reading aid, but it sometimes leaves or drops abbreviations ("Su verte" lost "Su"). The original
   text is always shown and exported as the reference.
@@ -120,7 +134,7 @@ Tests and checks: `uv run pytest`, `uv run mypy`, `uv run ruff check src tests`,
 ## Documentation
 
 [docs/RECON.md](docs/RECON.md) (sources and sample) ·
-[docs/DECISIONS.md](docs/DECISIONS.md) (25 decisions) ·
+[docs/DECISIONS.md](docs/DECISIONS.md) (27 decisions) ·
 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) ·
-[docs/LEARNING.md](docs/LEARNING.md) (how each part works, glossary, 26 interview questions) ·
+[docs/LEARNING.md](docs/LEARNING.md) (how each part works, glossary, interview questions) ·
 [PROGRESS.md](PROGRESS.md)
