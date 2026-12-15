@@ -120,6 +120,27 @@ Remaining failures:
   reader can catch it, but it is a wrong answer; with 10 reports it was an honest "not found".
 - *fr04*: the right pages are cited, but the answer copies the OCR "0,4 enneville" for Senneville.
 
+## 5. Local extraction backend (`carotte bench-extract`, 2026-12-15)
+
+The fully local option, measured on the first 10 pages Claude extracted (`eval/local_backend.json`):
+`qwen3-vl:4b-instruct` in Ollama on a 6 GB laptop GPU (RTX 3050), 12k context, same prompt and schema.
+These numbers are *agreement with Claude*, not accuracy.
+
+| | Local 4B model | Claude Code (Pro) |
+|---|---|---|
+| Valid output | **2 of 10 pages** | 10 of 10 |
+| Time per page | about 7 min on average (8 min on each failed page) | 21–32 s |
+| On the one drill-log page it completed (GM 01130 p. 14) | intervals: recall 80 %, precision 98 % vs Claude; gold values equal on 39 of 49 | reference |
+
+What happened: on 8 pages the model wrote pretty-printed JSON until the context was full, so the
+answer was cut off. The first try with the default `qwen3-vl:4b` tag failed differently: that tag is
+the *thinking* variant and spent the whole context reasoning (ADR-017 update).
+
+**Conclusion:** a 4B vision model on a laptop GPU cannot yet replace the large model for dense log
+pages. A fully local deployment needs a larger open model on a workstation GPU (24 GB or more), to be
+measured the same way. The local models remain the default for Q&A answers, translation and
+embeddings, where they work well.
+
 ## 5. Reproduce
 
 ```bash

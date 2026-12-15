@@ -81,7 +81,8 @@ def test_run_bench_never_writes_production_extractions(tmp_path: Path) -> None:
         after = con.execute("select count(*) from extractions").fetchone()
         bench = con.execute("select backend, model, status, seconds from bench_extractions").fetchall()
     assert before == after == (1,)
-    assert bench == [("ollama", "qwen3-vl:4b", "ok", 12.5)]
+    assert [b[:3] for b in bench] == [("ollama", "qwen3-vl:4b", "ok")]
+    assert bench[0][3] is not None and bench[0][3] >= 0  # wall time of the call
     summary = write_report(report, tmp_path / "out.json")["summary"]
     assert summary["valid_outputs"] == 1
     assert summary["interval_recall_vs_reference_pct"] == pytest.approx(100.0)

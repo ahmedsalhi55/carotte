@@ -34,9 +34,11 @@ keyboard, then exports plain CSV and GeoPackage for modelling software.
 - **Answers questions** in English or French with citations: from the report pages (BM25; hybrid
   with local embeddings measured worse and is optional) or, for numbers, by a read-only SQL query over the extracted tables that
   is shown to the user. No evidence means "Not found in the indexed reports."
-- **Runs locally**: extraction through Claude Code on a Pro login (`claude -p`) or fully local with a
-  vision model in Ollama (no key, no internet). Q&A answers and translations run on a local model by
-  default. Local telemetry records every run (Operations page).
+- **Runs locally**: extraction through Claude Code on a Pro login (`claude -p`, no API key) or with a
+  local vision model in Ollama (no key, no internet). Measured: a 4B local model on a 6 GB laptop
+  GPU completed only 2 of 10 pages, so fully local extraction needs a larger model on a workstation
+  GPU. Q&A answers, translations and embeddings run on local models by default and work well.
+  Local telemetry records every run (Operations page).
 
 ## Results so far
 
@@ -55,6 +57,7 @@ no field-accuracy numbers yet.
 | Field accuracy (gold set) | not yet verified | 0 of 30 gold holes |
 | Model time per page (Claude Code, Pro) | 21 s (Haiku), 32 s (Sonnet) | 48 / 42 pages |
 | API-equivalent cost per page (estimate from `claude -p`, not billed on Pro) | $0.003 (Haiku), $0.069 (Sonnet) | 48 / 42 pages |
+| Local extraction (qwen3-vl 4B, 6 GB laptop GPU): valid output | 2 of 10 pages, about 7 min per page | 10 pages, `eval/local_backend.json` |
 | Q&A: correct answer with an expected page cited | 88.9 % | 18 questions |
 | Q&A: "not found" when the reports do not contain the answer | 100 % | 2 questions |
 

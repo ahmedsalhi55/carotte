@@ -82,8 +82,10 @@ value carries the page and the printed line it came from.
 ## 5. Running it inside a company
 
 - **Nothing has to leave the network.**
-  - Extraction can run on a local vision model (Ollama on a workstation GPU) or on the company's
-    own model account.
+  - Extraction can run on the company's own model account, or on a local vision model in Ollama.
+    Measured honestly: a small 4B model on a 6 GB laptop GPU completed only 2 of 10 dense log pages,
+    so a local deployment needs a larger open model on a workstation GPU, benchmarked with
+    `carotte bench-extract` before anyone relies on it.
   - Q&A answers, translation and embeddings run locally by default.
   - No API key is needed to use the app.
 - **Inputs**: the company's own archive (scanned logs, lab certificates, survey files). Digital lab

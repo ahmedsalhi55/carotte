@@ -17,6 +17,7 @@ gold set. The production `extractions` table is never written, so normalize neve
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -84,7 +85,7 @@ class BenchReport:
             if gold_n
             else None,
             "gold_values_compared": gold_n,
-            "seconds_per_page_mean": round(sum(secs) / len(secs), 1) if secs else None,
+            "seconds_per_page_mean": round(sum(secs) / len(secs), 1) if secs else None,  # all pages
         }
 
 
@@ -177,9 +178,9 @@ def run_bench(
     for doc_id, page, png, text, ref in pages:
         score = PageScore(doc_id, page, "error")
         payload: str | None = None
+        t0 = time.monotonic()
         try:
             resp = backend.extract_page(PageRequest(doc_id, page, Path(png), text, model))
-            score.seconds = round(resp.duration_s, 1)
             try:
                 cand = PageExtraction.model_validate(resp.structured)
             except ValueError as exc:
@@ -193,6 +194,7 @@ def run_bench(
             raise
         except BackendError as exc:
             score.error = str(exc)[:300]
+        score.seconds = round(time.monotonic() - t0, 1)  # failed pages cost time too
         with open_db() as con:
             con.execute(
                 "insert or replace into bench_extractions values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
