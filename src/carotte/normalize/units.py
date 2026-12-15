@@ -82,7 +82,7 @@ _FEET_INCHES = re.compile(r"""^(\d+(?:\.\d+)?)\s*['’]\s*(\d+(?:\.\d+)?)\s*(?:"
 _VULGAR = {"½": 0.5, "¼": 0.25, "¾": 0.75}
 
 
-def _depth_number(raw: str | None, lang: Lang) -> Parsed:
+def depth_number(raw: str | None, lang: Lang) -> Parsed:
     """The printed number, reading '28½', '28 1/2' and feet-and-inches (92'2" -> 92.1667 ft)."""
     if raw is None:
         return Parsed(None, ["missing"])
@@ -99,7 +99,7 @@ def _depth_number(raw: str | None, lang: Lang) -> Parsed:
 
 
 def depth_to_m(raw: str | None, unit: DepthUnit | None, lang: Lang = "unknown") -> Parsed:
-    num = _depth_number(raw, lang)
+    num = depth_number(raw, lang)
     if num.value is None:
         return num
     if "feet_inches" in num.reasons and unit == "m":

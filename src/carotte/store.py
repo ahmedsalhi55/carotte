@@ -225,6 +225,22 @@ create table if not exists unit_overrides (
     primary key (doc_id, hole_key, source)
 );
 
+-- Outputs of a second backend run by `carotte bench-extract`, kept apart from `extractions`
+-- so normalize never mixes backends (results in eval/local_backend.json).
+create table if not exists bench_extractions (
+    doc_id          varchar not null,
+    page            integer not null,
+    backend         varchar not null,
+    model           varchar not null,
+    prompt_version  varchar not null,
+    status          varchar not null,        -- ok | invalid | error
+    payload         json,
+    error           varchar,
+    seconds         double,
+    run_at          timestamptz,
+    primary key (doc_id, page, backend, model, prompt_version)
+);
+
 -- Gold price ($ per troy ounce) a report used for assays printed as dollar values per ton.
 -- Set by a reviewer from the report's text (ADR-027); never assumed.
 create table if not exists gold_prices (
