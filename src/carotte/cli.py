@@ -345,6 +345,7 @@ def bench_extract(
     doc: list[str] | None = typer.Option(None, "--doc", help="Limit to these reports."),
     reference: str = typer.Option("claude_cli", "--reference", help="Backend whose pages are the reference."),
     out: Path = typer.Option(Path("eval/local_backend.json"), "--out"),
+    num_ctx: int = typer.Option(16384, "--num-ctx", help="Ollama context window; smaller fits a small GPU."),
 ) -> None:
     """Run the local Ollama vision model on pages the reference backend already read, and measure
     agreement. Results go to `bench_extractions` and eval/local_backend.json, never to the
@@ -354,14 +355,18 @@ def bench_extract(
     from carotte.extract.ollama import OllamaBackend
 
     s = get_settings()
-    backend = OllamaBackend(s.ollama_host, s.ollama_vision_model, s.data_dir / "usage_ledger.csv")
+    backend = OllamaBackend(
+        s.ollama_host, s.ollama_vision_model, s.data_dir / "usage_ledger.csv", num_ctx=num_ctx
+    )
+    try:
+        report = run_bench(
+            lambda: connect(s.data_dir), backend, s.ollama_vision_model, reference, limit, doc or None
+        )
+    except BackendUnavailableError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    result = write_report(report, out)
     with connect(s.data_dir) as con, track(con, "bench-extract", {"limit": limit}) as tr:
-        try:
-            report = run_bench(con, backend, s.ollama_vision_model, reference, limit, doc or None)
-        except BackendUnavailableError as exc:
-            typer.echo(str(exc), err=True)
-            raise typer.Exit(2) from exc
-        result = write_report(report, out)
         tr.event("bench-extract", "done", detail=result["summary"])
     typer.echo(f"{s.ollama_vision_model} vs {reference} on {len(report.pages)} pages -> {out}")
     for k, v in result["summary"].items():

@@ -17,6 +17,7 @@ gold set. The production `extractions` table is never written, so normalize neve
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -160,15 +161,20 @@ def reference_pages(
 
 
 def run_bench(
-    con: duckdb.DuckDBPyConnection,
+    open_db: Callable[[], duckdb.DuckDBPyConnection],
     backend: Backend,
     model: str,
     reference: str = "claude_cli",
     limit: int = 10,
     doc_ids: list[str] | None = None,
 ) -> BenchReport:
+    """`open_db` returns a new connection. The store is opened only to read the reference pages
+    and to save each result, never while the model runs: a local model can take minutes per page,
+    and DuckDB allows one writing process, so the app and other commands keep working meanwhile."""
     report = BenchReport(backend.name, model, reference)
-    for doc_id, page, png, text, ref in reference_pages(con, reference, limit, doc_ids):
+    with open_db() as con:
+        pages = reference_pages(con, reference, limit, doc_ids)
+    for doc_id, page, png, text, ref in pages:
         score = PageScore(doc_id, page, "error")
         payload: str | None = None
         try:
@@ -187,11 +193,12 @@ def run_bench(
             raise
         except BackendError as exc:
             score.error = str(exc)[:300]
-        con.execute(
-            "insert or replace into bench_extractions values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [doc_id, page, backend.name, model, PROMPT_VERSION, score.status, payload, score.error,
-             score.seconds, datetime.now(UTC)],
-        )  # fmt: skip
+        with open_db() as con:
+            con.execute(
+                "insert or replace into bench_extractions values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [doc_id, page, backend.name, model, PROMPT_VERSION, score.status, payload, score.error,
+                 score.seconds, datetime.now(UTC)],
+            )  # fmt: skip
         log.info("bench.page", doc_id=doc_id, page=page, status=score.status, seconds=score.seconds)
         report.pages.append(score)
     return report

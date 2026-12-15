@@ -76,7 +76,8 @@ def test_run_bench_never_writes_production_extractions(tmp_path: Path) -> None:
             [json.dumps(REF)],
         )
         before = con.execute("select count(*) from extractions").fetchone()
-        report = run_bench(con, FakeBackend(REF), "qwen3-vl:4b")
+    report = run_bench(lambda: connect(data), FakeBackend(REF), "qwen3-vl:4b")
+    with connect(data) as con:
         after = con.execute("select count(*) from extractions").fetchone()
         bench = con.execute("select backend, model, status, seconds from bench_extractions").fetchall()
     assert before == after == (1,)
@@ -102,6 +103,6 @@ def test_invalid_output_is_counted_not_raised(tmp_path: Path) -> None:
             "false, current_timestamp)",
             [json.dumps(REF)],
         )
-        report = run_bench(con, FakeBackend({"page_kind": "nonsense"}), "qwen3-vl:4b")
+    report = run_bench(lambda: connect(data), FakeBackend({"page_kind": "nonsense"}), "qwen3-vl:4b")
     assert report.pages[0].status == "invalid"
     assert report.summary()["invalid_or_error"] == 1
