@@ -267,25 +267,29 @@ def operational(con: duckdb.DuckDBPyConnection, ledger: Path) -> list[Metric]:
     if not ledger.exists():
         return [Metric("Model calls", None, 0, "", "no ledger yet")]
     rows = con.execute(
-        f"""select backend, model, count(*), sum(duration_s), count(distinct doc_id),
+        f"""select backend, model, count(*) filter (where ok), sum(duration_s) filter (where ok),
+                   count(*), sum(duration_s),
                    sum(coalesce(input_tokens, 0) + coalesce(cache_read_tokens, 0)
-                       + coalesce(cache_creation_tokens, 0)),
-                   sum(coalesce(output_tokens, 0)), sum(coalesce(total_cost_usd_reported, 0))
+                       + coalesce(cache_creation_tokens, 0)) filter (where ok),
+                   sum(coalesce(output_tokens, 0)) filter (where ok),
+                   sum(coalesce(total_cost_usd_reported, 0)) filter (where ok)
             from read_csv('{ledger}', header = true, auto_detect = true)
-            where ok and purpose = 'extract_page' group by 1, 2 order by 1, 2"""
+            where purpose = 'extract_page' group by 1, 2 order by 1, 2"""
     ).fetchall()
     out = []
-    for backend, model, calls, secs, _docs, tin, tout, usd in rows:
+    for backend, model, calls, _ok_secs, all_calls, all_secs, tin, tout, usd in rows:
         label = f"{backend}/{model}"
         out.append(
             Metric(
-                f"{label}: pages per minute",
-                round(60 * calls / secs, 2) if secs else None,
+                f"{label}: valid pages per minute",
+                round(60 * calls / all_secs, 2) if all_secs else None,
                 calls,
                 "",
-                "model time only, one page per call",
+                f"model time of all {all_calls} calls, failed ones included; {calls} of {all_calls} valid",
             )
         )
+        if not calls:
+            continue
         out.append(
             Metric(
                 f"{label}: tokens per page (in / out)",
