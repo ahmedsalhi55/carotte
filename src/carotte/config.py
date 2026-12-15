@@ -35,7 +35,9 @@ class Settings(BaseSettings):
     claude_workdir: Path = Path.home() / ".cache" / "carotte" / "claude-work"
     ollama_host: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:4b-instruct-2507-q4_K_M"  # text: triage, translation
-    ollama_vision_model: str = "qwen3-vl:4b-instruct"  # page extraction when EXTRACTOR_BACKEND=ollama (no thinking mode)
+    ollama_vision_model: str = (
+        "qwen3-vl:4b-instruct"  # page extraction when EXTRACTOR_BACKEND=ollama (no thinking mode)
+    )
     ollama_embed_model: str = "snowflake-arctic-embed2"  # multilingual embeddings for Q&A
     qa_backend: Literal["ollama", "claude_cli"] = "ollama"  # answers and text-to-SQL
     # Measured on eval/qa_testset.json over 28 reports: BM25 alone beat BM25 + embeddings
